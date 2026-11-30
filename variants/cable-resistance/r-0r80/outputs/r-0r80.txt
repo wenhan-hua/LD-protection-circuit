@@ -1,0 +1,29 @@
+                     CABLE RESISTANCE 0.80 Ω  (reference)                     
+L = 0.38 mH | coil R = 0.19 ohm | I0 = 2.5 A | V+ = 12 V | TVS 1.5KE10A
+
+                                         0.80 Ω
+                                    (reference)
+  ---------------------------------------------
+  loop resistance R                    0.99 ohm
+  electrical tau = L/R                   384 us
+
+  LDC steady at 2.5 A                    9.53 V
+  compliance margin                      7.53 V
+  driver dissipation                    23.81 W
+     as % of the 25 W rating               95 %
+  cable dissipation                      5.00 W
+  coil dissipation                       1.19 W
+  TOTAL dissipation                     30.00 W
+
+  ramp-up 0 -> 2.5 A                     109 us
+  ramp-down to 10 % (commanded)           96 us
+  fault freewheel to 10 %                 69 us
+
+  peak LDC on the working ramp          20.95 V
+  clamp threshold                       23.07 V
+
+  hard compliance floor on V+            4.47 V
+  V+ that hits 25 W                     12.47 V
+  V+ that hits 35 W                     16.48 V
+
+  R_cable = 0.80 ohm -- measured: ~2 ohm whole circuit minus the 0.19 ohm coil

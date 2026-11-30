@@ -151,8 +151,9 @@ Two consequences that are easy to get backwards:
 - **The 0.8 Ω of cable resistance is acting as useful ballast.** It absorbs 5 W and 2 V that
   would otherwise land in the driver. *Shortening or thickening the cables would make the
   driver hotter, not cooler*, unless V+ comes down with it.
-  Worked through at 0.3 Ω in [variants/cable-0r3](../variants/cable-0r3/): the driver goes to
-  26.9 W, **108 % of its no-airflow rating**, and ramp-down does not change at all.
+  Worked through at 0.3 Ω in [variants/cable-resistance](../variants/cable-resistance/): the
+  driver goes to 26.9 W, **108 % of its no-airflow rating**, and ramp-down does not change at
+  all.
 - **The only way to reduce total heat is to lower V+.** A series resistor relocates heat; it
   does not remove it.
 

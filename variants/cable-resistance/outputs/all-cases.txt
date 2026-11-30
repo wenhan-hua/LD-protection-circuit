@@ -1,0 +1,41 @@
+                         CABLE RESISTANCE — ALL CASES                         
+L = 0.38 mH | coil R = 0.19 ohm | I0 = 2.5 A | V+ = 12 V | TVS 1.5KE10A
+
+                                         0.80 Ω       0.30 Ω
+                                    (reference)             
+  ----------------------------------------------------------
+  loop resistance R                    0.99 ohm     0.49 ohm   -0.50
+  electrical tau = L/R                   384 us       776 us   +392  worse
+
+  LDC steady at 2.5 A                    9.53 V      10.78 V   +1.25
+  compliance margin                      7.53 V       8.78 V   +1.25  better
+  driver dissipation                    23.81 W      26.94 W   +3.12  worse
+     as % of the 25 W rating               95 %        108 %   +12  worse
+  cable dissipation                      5.00 W       1.88 W   -3.12  better
+  coil dissipation                       1.19 W       1.19 W    same
+  TOTAL dissipation                     30.00 W      30.00 W    same
+
+  ramp-up 0 -> 2.5 A                     109 us       101 us   -8  better
+  ramp-down to 10 % (commanded)           96 us        96 us    same
+  fault freewheel to 10 %                 69 us        73 us   +4  worse
+
+  peak LDC on the working ramp          20.95 V      20.95 V    same
+  clamp threshold                       23.07 V      23.07 V    same
+
+  hard compliance floor on V+            4.47 V       3.23 V   -1.25  better
+  V+ that hits 25 W                     12.47 V      11.22 V   -1.25  worse
+  V+ that hits 35 W                     16.48 V      15.22 V   -1.25  worse
+
+    0.80 Ω  measured: ~2 ohm whole circuit minus the 0.19 ohm coil
+    0.30 Ω  assumed: shorter run or heavier gauge
+
+  To put the SAME 23.8 W in the driver as the 0.80 Ω reference,
+  the 0.30 Ω case must run at V+ = 10.75 V, and its ramp-up is then
+  117 us against the reference's 109 us (+7 %) -- slower at the one thing it was
+  meant to improve.
+
+  VERDICT: total heat is fixed at V+*I0 = 30 W in every
+  case. Cable resistance only decides how it splits, and the driver gets
+  whatever the cables do not. Lower cable resistance therefore buys a little
+  ramp-UP speed and pays for it in driver heat, while ramp-DOWN -- the thing
+  this whole repository exists to fix -- does not move at all.

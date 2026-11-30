@@ -1,0 +1,34 @@
+                           CABLE RESISTANCE 0.30 Ω                            
+L = 0.38 mH | coil R = 0.19 ohm | I0 = 2.5 A | V+ = 12 V | TVS 1.5KE10A
+
+                                         0.30 Ω
+                                               
+  ---------------------------------------------
+  loop resistance R                    0.49 ohm
+  electrical tau = L/R                   776 us
+
+  LDC steady at 2.5 A                   10.78 V
+  compliance margin                      8.78 V
+  driver dissipation                    26.94 W
+     as % of the 25 W rating              108 %
+  cable dissipation                      1.88 W
+  coil dissipation                       1.19 W
+  TOTAL dissipation                     30.00 W
+
+  ramp-up 0 -> 2.5 A                     101 us
+  ramp-down to 10 % (commanded)           96 us
+  fault freewheel to 10 %                 73 us
+
+  peak LDC on the working ramp          20.95 V
+  clamp threshold                       23.07 V
+
+  hard compliance floor on V+            3.23 V
+  V+ that hits 25 W                     11.22 V
+  V+ that hits 35 W                     15.22 V
+
+  R_cable = 0.30 ohm -- assumed: shorter run or heavier gauge
+
+  To put the SAME 23.8 W in the driver as the 0.80 Ω reference,
+  the 0.30 Ω case must run at V+ = 10.75 V, and its ramp-up is then
+  117 us against the reference's 109 us (+7 %) -- slower at the one thing it was
+  meant to improve.

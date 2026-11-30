@@ -34,6 +34,7 @@ outputs/             captured script output, cited as evidence from the docs
 scripts/             the Python that generates everything in figures/ and outputs/
 archive/             superseded files kept only for history — see archive/README.md
 variants/            self-contained "what if" studies against the baseline
+  cable-resistance/  one folder per cable resistance: r-0r80 (baseline), r-0r30
 ```
 
 ### docs/reference — how things work
@@ -59,8 +60,10 @@ variants/            self-contained "what if" studies against the baseline
 One-parameter "what if" studies, each self-contained with its own script and figures —
 see [variants/](variants/).
 
-- [variants/cable-0r3/](variants/cable-0r3/) — cable resistance 0.3 Ω instead of 0.8 Ω.
-  **Verdict: don't fit it.** The driver runs 3.1 W hotter (108% of its no-airflow rating vs
+- [variants/cable-resistance/](variants/cable-resistance/) — how much the cable resistance
+  matters, one folder per value. [r-0r80/](variants/cable-resistance/r-0r80/) is the measured
+  baseline; [r-0r30/](variants/cable-resistance/r-0r30/) is thicker or shorter cabling.
+  **Verdict: don't re-cable.** The driver runs 3.1 W hotter (108% of its no-airflow rating vs
   95%), the thermal ceiling on V+ drops 1.25 V, and ramp-down is unchanged at 96 µs.
 
 ## Reproducing the figures
