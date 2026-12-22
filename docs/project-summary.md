@@ -207,8 +207,9 @@ Mistakes found and fixed. Recorded so nobody acts on the superseded numbers.
 | earlier | Claimed 1.5KE6.8A leakage disqualified it | Retracted | D1 blocks in steady state, so there is no leakage at all. The real reason to prefer the 10 V part is its higher standoff |
 
 > ⚠️ **Documents not yet updated for the LD10CHA correction:** `design-summary.md`,
-> `method-a-d1-tvs.md`, `method-b-series-resistor.md`, `final-comparison.md`,
-> `datasheet-check.md`, `imon-and-tvs.md`, `order-list.md`. They still carry LD5CHA
+> `final-design.md`, `order-list.md`, `alternatives/series-resistor.md`,
+> `alternatives/method-comparison.md`, `reference/driver-datasheet-check.md`,
+> `reference/clamp-sizing-and-imon.md`. They still carry LD5CHA
 > transfer functions, the 25 W limit, and L = 0.38 mH. **This document and the bench plan
 > are the current ones.**
 
