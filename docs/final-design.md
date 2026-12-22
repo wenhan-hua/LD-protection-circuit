@@ -1,3 +1,9 @@
+> ⚠️ **SUPERSEDED IN PART — written for the LD5CHA.** The hardware is an **LD10CHA**:
+> MOD INPUT is **2 A/V** (not 1), I MON is **4 A/V** (not 2), max dissipation is **50 W / 70 W**
+> (not 25 / 35), and the heatsink is the **MULTI-HTSK-HI**. The coils are also **~3.8–5.8 mH**,
+> not 0.38 mH. See [project-summary.md](project-summary.md) and [bench-plan.md](bench-plan.md)
+> for current values. The circuit topology and the physics below remain valid.
+
 # Method A — D1 + TVS, no series resistor
 
 ![schematic](../figures/schematic-d1-tvs-clamp.png)

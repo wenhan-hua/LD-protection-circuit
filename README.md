@@ -1,11 +1,13 @@
 # LD driver protection circuit
 
-Protecting a Wavelength **LD5CHA** laser-diode driver while it drives a **3D MOT coil**, and getting the fastest ramp-down that is safe for the driver.
+Protecting a Wavelength **LD10CHA** laser-diode driver while it drives **3D MOT coils**, and getting the fastest ramp-down that is safe for the driver.
 
-**Load (confirmed):** L = 0.38 mH, coil R = 0.19 Ω, cables ≈ 0.8 Ω. Operating current 2.5 A.
+**Coils (estimated, not yet measured):** rectangular 200×90 mm / 22 AWG → R ≈ 4.0 Ω, L ≈ 3.8 mH ·
+oval 80×40 mm / 18 AWG, 300 turns → R ≈ 1.2 Ω, L ≈ 5.8 mH. Operating current 2.5 A.
 
-**Final design:** D1 + 1.5KE10A TVS in series, cathode to cathode, across LDA–LDC. V+ = 12 V.
-Ramp-down **96 µs** with I MON valid; clamp holds faults at 22.9 V.
+**Driver:** Wavelength **LD10CHA** (MOD IN 2 A/V · I MON 4 A/V · 50 W / 70 W · MULTI-HTSK-HI).
+**Design:** D1 + TVS in series, cathode to cathode, across LDA–LDC.
+**Status:** 🔴 commissioning fault open — see the bench plan.
 
 ![final design schematic](figures/schematic-d1-tvs-clamp.png)
 
@@ -15,7 +17,9 @@ Ramp-down **96 µs** with I MON valid; clamp holds faults at 22.9 V.
 
 | | |
 |---|---|
-| ⭐ **[docs/design-summary.md](docs/design-summary.md)** | **The whole design in one document.** Read this first — everything below is supporting detail. |
+| 🔴 **[docs/bench-plan.md](docs/bench-plan.md)** | **Next bench session: step-by-step procedure** for the open commissioning fault, with decision points and blank data tables |
+| ⭐ **[docs/project-summary.md](docs/project-summary.md)** | **Current state of the project** — hardware, the open fault, and the corrections log. Start here if you are picking this up |
+| **[docs/design-summary.md](docs/design-summary.md)** | The whole protection design in one document *(LD5CHA-era numbers — see the banner)* |
 | **[docs/final-design.md](docs/final-design.md)** | The chosen design in full detail, with every number derived |
 | **[docs/order-list.md](docs/order-list.md)** | DigiKey BOM, spares, and the ordering traps |
 
@@ -41,8 +45,8 @@ variants/            self-contained "what if" studies against the baseline
 
 - [reference/tvs-diodes.md](docs/reference/tvs-diodes.md) — TVS diodes from first principles: operating regions, datasheet parameters, part numbering, selection procedure, failure modes
 - [reference/clamp-sizing-and-imon.md](docs/reference/clamp-sizing-and-imon.md) — what the TVS does *in this circuit*, the I MON reference, and sizing the clamp so I MON stays valid
-- [reference/coil-measurement.md](docs/reference/coil-measurement.md) — coil L and R derived from geometry by two methods, since confirmed on hardware
-- [reference/driver-datasheet-check.md](docs/reference/driver-datasheet-check.md) — every LD5CHA spec verified against the Wavelength datasheet
+- [reference/coil-measurement.md](docs/reference/coil-measurement.md) — coil L and R derived from geometry by two methods. **Note:** this covers the original 0.38 mH coil; the coils actually in use are estimated in [project-summary.md](docs/project-summary.md)
+- [reference/driver-datasheet-check.md](docs/reference/driver-datasheet-check.md) — every driver spec verified against the Wavelength datasheet (written for the LD5CHA; **LD10CHA** values are in [project-summary.md](docs/project-summary.md))
 
 ### docs/analysis — the trade-offs
 
