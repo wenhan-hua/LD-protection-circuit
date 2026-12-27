@@ -87,6 +87,54 @@ inductance — it is **loop stability** (candidate 4).
 
 ---
 
+## Why *this* coil and not the others — the discriminator is R
+
+Three other coils on the same bench, through the same drivers, with the same grounds, work.
+So the explanation has to be something that **differs between coils**. That alone eliminates
+most of the candidate list:
+
+| Candidate | Differs between coils? |
+|---|---|
+| **Compliance saturation** | ✅ **it is a direct function of R_coil** |
+| **Clamp conducting** (if one is fitted) | ✅ threshold is I·R_coil — highest R trips first |
+| **Short to earthed metal** | ✅ depends where the winding physically sits |
+| Open / high-resistance connection | ✅ per-coil by definition |
+| Modulation bandwidth | ✅ a function of L_coil — **only if the test was modulated** |
+| Loop instability | ✅ a function of this winding's L and Q |
+| LIM trimpot below setpoint | ❌ per-driver, not per-coil |
+| ENABLE / LD STATUS / CDRH delay | ❌ |
+| The J5–J2 ground fault | ❌ |
+
+And of the survivors, the top three are all driven by the **same single number: the coil's
+resistance.** A *bias* or *shim* coil is built the opposite way from a MOT coil — many turns
+of thin wire for a small field at low current, instead of few turns of thick wire for a
+strong gradient at high current. Same ampere-turns, an order of magnitude more resistance.
+
+> 500 turns × 0.3 m of 30 AWG ≈ 150 m ≈ **51 Ω**. At V+ = 12 V that is a hard ceiling of
+> **(12 − 2) / 51 = 0.196 A**, no matter what the setpoint says.
+
+**Which means the most likely answer is that nothing is broken.** The driver is in
+regulation, doing exactly what a current source does when it runs out of voltage. It is
+arithmetic, not a fault — and it is why a second LD10CHA behaves identically.
+
+### The one thing that decides between a dead coil and a bandwidth limit
+
+The bench note reads *"the inductance is probably too high and won't respond."* Whether that
+is right depends entirely on **what was commanded**:
+
+- **A DC setpoint that cannot be reached** → inductance is irrelevant (at DC an inductor is a
+  short). Look at R.
+- **A modulated command the current cannot follow** → inductance is the right answer, this is
+  an ordinary bandwidth limit, and the coil is fine. With ΔV = 10 V of headroom a 50 mH
+  winding slews at 200 A/s, so 0.2 A takes 1 ms — invisible against a kHz-rate modulation
+  while DC still works perfectly.
+
+These two produce the same complaint and need opposite responses, so **record which test was
+actually run.** The 2026-12-23 session used "expt ctrl on (1 V mod input)" for the coils that
+worked; what the bias coil was given is not recorded.
+
+---
+
 ## What does cause "connect it and there is no control"
 
 ### 1. Compliance saturation — the leading suspect
