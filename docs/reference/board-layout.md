@@ -33,6 +33,12 @@ reasons, all fatal:
 So the pin assignments below are **the datasheet's**, not a photographic reading. The
 photographs confirm the physical placement and that the connectors match.
 
+**A third photograph (2026-12-27) is different in kind.** `ld10cha-enclosure-wiring.jpg`
+shows the whole assembly inside its enclosure, and *external* wiring between screw terminals
+and panel connectors is the one thing a camera reads well: it is all on the surface. Even
+there, screw-by-screw assignment on the 6-way `J2` is not reliably readable, so the as-built
+table below rests on the bench description, with the photograph as corroboration.
+
 > If a real connectivity map is ever needed, it takes a multimeter, not a camera: 20 minutes
 > of continuity checks from the terminal blocks with the board unpowered gives the ground
 > topology exactly, which is the part that matters here. See "The measurement" below.
@@ -64,8 +70,13 @@ Trimpots: **SET** (blue, 1 kΩ) and **LIM** (beige, 2 kΩ).
   element, a power device on a small raised daughter card, op-amps, three 100 µF
   electrolytics and 4.7 µF/10 V parts. The LDxCHA is a linear driver and **cannot generate
   58 kHz**.
-- The board is running **bare on standoffs, no enclosure**, with the monitors on screw
-  terminals and unshielded flying leads.
+- The two board photographs show the bare PCB on standoffs. **The 2026-12-27 enclosure
+  photograph supersedes that reading**: in service the driver is mounted on its heatsink
+  inside an aluminium case, with three panel BNC bulkheads for MOD INPUT, SET MON and I MON.
+- Two axial devices with heavy tinned leads are soldered in free air between the `J1` output
+  screws and the panel feedthroughs — consistent with a series diode + TVS pair already
+  fitted. **Unconfirmed**; the markings are not readable. Verify on the bench before assuming
+  the output is clamped.
 
 ---
 
@@ -107,7 +118,48 @@ Which is exactly what the 2026-12-23 data shows: envelope cross-correlation **r 
 on all six channel pairs, every one peaking at zero lag**, across two different drivers. See
 [analysis/monitor-noise.md](../analysis/monitor-noise.md).
 
-### The specific loop we have built
+### As built — confirmed 2026-12-27
+
+A third photograph (`data/photos/ld10cha-enclosure-wiring.jpg`) shows the driver installed in
+an aluminium enclosure with three panel BNC bulkheads on one wall. Combined with the
+as-built description from the bench:
+
+| Connection | Verdict |
+|---|---|
+| SET MON → `J3:1`, I MON → `J3:2`, **both BNC returns → `J3:4`** | ✅ **correct** — `J3:4` is "the ground reference for the monitors on connector J3" |
+| MOD INPUT → `J2:1`, return → `J2:2` | ✅ correct |
+| Supply A → `J1:3` / `J1:4`, supply B → `J5:1` / `J5:2` | ✅ required (V+ = 12 V, and `J5:1` is limited to 5.5 V, so JP2 must stay out) |
+| **External GND–GND jumper, `J5` ↔ `J2`** | ❌ **this is the fault** |
+| One ground wire bonded to the enclosure | ⚠️ depends on whether the BNC shells are already bonded — see below |
+
+**Why the J5–J2 jumper is the worst pair on the board.** Those pins are already one node
+inside the module, so the wire adds a parallel path and closes a loop around the internal
+copper; return current then divides between the two in inverse proportion to impedance, which
+at 58 kHz means inductance, not resistance. And:
+
+- **`J5:2` is internally connected to `J1:4`** — the high-current return. One end of the
+  jumper hangs off the dirtiest node on the board.
+- **`J2:2` is the modulation reference**, and MOD INPUT is a *live* command input that sums
+  with the trimpot at **2 A/V**:
+  > `SET = trimpot + 2 A/V × [ V(J2:1) − V(J2:2) ]`
+
+  50 mV of noise on `J2:2` is a **100 mA current command**. The setpoint genuinely moves —
+  SET MON is reporting it honestly, and this is not only a readout artefact.
+
+**The datasheet concedes the mechanism.** `JP1` shorts MOD INPUT to GND (`J2:1`–`J2:2`) and
+Table 3 says fitting it *"minimizes output current noise"*. Shorting an unused input to its
+own reference can only reduce **output current** noise if that path carries gain. External
+modulation requires `JP1` removed, so the configuration we need is the exposed one.
+
+**Second loop — the BNC bulkheads.** If the three shells are bonded to the aluminium panel,
+circuit ground touches the chassis at three points that land on three *different* board GND
+pins, and the case becomes a parallel conductor bridging them. Isolated bulkheads (or
+shoulder washers) leave one path and no loop. **Measure shell ↔ case before anything else.**
+
+**Standing rule:** never wire two board GND pins to each other externally. The module already
+joins them internally as a Kelvin partition; every external link undoes that design.
+
+### The supply-return loop, which is unavoidable
 
 The bench note records *"using bench power supply for control power for bottom coil"* — so
 **JP2 is removed and two separate supplies are in use**:

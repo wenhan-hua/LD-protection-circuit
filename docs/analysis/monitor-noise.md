@@ -66,10 +66,29 @@ node with a different ground path, where probe ground and source ground sit toge
 pins**, and the datasheet says so twice: J1:4 is "used for high current return. *This pin is
 internally connected to pin J5:2*", while J2:2, J2:6, J3:4 and J5:2 each carry the warning
 "*not to be used for high current return*". The split is a Kelvin partition that only works
-while the user keeps load current out of the four quiet pins — and we run **two separate
-supplies** (JP2 removed, bench supply on J5 for control power) whose returns meet on exactly
-that node. Full reconstruction, and the 20-minute continuity check that would confirm it:
-**[reference/board-layout.md](../reference/board-layout.md)**.
+while the user keeps load current out of the four quiet pins. Full reconstruction, and the
+continuity check that confirms it: **[reference/board-layout.md](../reference/board-layout.md)**.
+
+**And the as-built wiring breaks it in one specific place.** Checked 2026-12-27 against the
+enclosure photo and the as-built description:
+
+- Both monitor BNC returns land on **J3:4** — "the ground reference for the monitors on
+  connector J3". **This is correct**; the monitor readout reference is not the fault.
+- An external **GND–GND jumper links J5 to J2**. Those pins are already one node inside the
+  module, so the wire closes a loop around the internal copper and splits return current
+  between the two paths — at 58 kHz by inductance, not resistance.
+- The pair is the worst on the board: **J5:2 is internally connected to J1:4**, the
+  high-current return, while **J2:2 is the modulation reference** — and MOD INPUT is a live
+  command input that sums with the trimpot at **2 A/V**. So
+  `SET = trimpot + 2 A/V × [V(J2:1) − V(J2:2)]`: 50 mV on J2:2 is a **100 mA command**. The
+  setpoint genuinely moves; this is not only a readout artefact.
+- The datasheet concedes the mechanism: **JP1** shorts MOD INPUT to GND and is specified to
+  "minimize output current noise" — which requires that path to carry gain. External
+  modulation needs JP1 removed, i.e. the exposed configuration.
+- **Second loop:** three BNC bulkheads (MOD INPUT, SET MON, I MON) on the aluminium case. If
+  the shells are bonded to the panel, circuit ground touches the chassis at three points on
+  three *different* board GND pins and the case bridges them in parallel. Isolated bulkheads
+  leave one path.
 
 ![ground topology](../../figures/ground-topology.png)
 
@@ -104,9 +123,11 @@ buffers** — inside the driver, on its ground reference, or in the scope measur
 The LDxCHA output stage is **linear** — there is no 58 kHz anything inside it by design, and
 the board photos in
 [measurements/…/data/photos/](../../measurements/2026-12-23-driver-noise/data/photos/)
-confirm it: **no inductor or transformer anywhere on the board.** They also show it running
-bare on standoffs with no enclosure, monitors on screw terminals with unshielded flying
-leads — nothing between the noise and the measurement.
+confirm it: **no inductor or transformer anywhere on the board.** Whatever runs at 58 kHz
+was made somewhere else and conducted in. (The 2026-12-27 photograph shows the driver
+installed in an aluminium enclosure with panel BNC bulkheads — the earlier note here, that it
+ran bare on standoffs with unshielded flying leads, described the board photographs alone and
+is superseded.)
 58 kHz is squarely in the range of small flyback and buck converters.
 
 **Candidate sources, in rough order of likelihood:**
@@ -172,7 +193,9 @@ a ground loop in the probe.
 
 | | Fix | Addresses |
 |---|---|---|
-| 1 | **Single-point ground.** One star ground for driver, supply, expt ctrl and scope. Lift every redundant return | ground loops (D1) |
+| 0 | **Remove the J5–J2 GND jumper** (power down first — opening a return with coil current flowing kicks, and no clamp is fitted). The pins are internally connected, so nothing is disconnected | the confirmed loop |
+| 0b | **Isolate the BNC bulkhead shells from the case**, or if that is impossible, remove every *other* circuit-ground-to-case wire | multi-point chassis ground |
+| 1 | **Single-point ground.** One star ground for driver, supply, expt ctrl and scope. Lift every redundant return. **Never wire two board GND pins to each other externally** | ground loops (D1) |
 | 2 | **Measure the monitors differentially** — differential probe, or CH1 − CH2 with two matched probes, or a battery-powered scope | common-mode; also safer, since the bench plan already forbids single-ended probing of LDC |
 | 3 | **Twisted pair + shield** for MOD INPUT and the monitor leads, shield grounded at the driver end only | radiated and common-mode pickup |
 | 4 | **RC on the monitor outputs for logging only** — 1 kΩ + 100 nF gives f₋₃dB ≈ 1.6 kHz, 30 dB down at 58 kHz. Harmless if you only ever read these DC, and it does **not** touch the control loop | monitor readability |

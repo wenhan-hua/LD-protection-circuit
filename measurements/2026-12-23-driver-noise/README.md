@@ -147,8 +147,10 @@ top** — the same fixed ratio reproduced on an independent driver. One disturba
 coupling factors; not two noise sources.
 
 The board photos in [`data/photos/`](data/photos/) agree: **no inductor or transformer
-anywhere on the LD10CHA**, so the linear driver has no 58 kHz of its own, and the board runs
-bare on standoffs with the monitors on screw terminals and unshielded flying leads.
+anywhere on the LD10CHA**, so the linear driver has no 58 kHz of its own. A third photograph
+added 2026-12-27 (`ld10cha-enclosure-wiring.jpg`) shows the driver as actually installed:
+inside an aluminium enclosure, monitors on panel BNC bulkheads, and an external GND–GND
+jumper between `J5` and `J2` — see [analysis/monitor-noise.md](../../docs/analysis/monitor-noise.md).
 
 ### 4. It is not coil current
 

@@ -48,15 +48,47 @@ measured *against that one node*. Any current flowing between two of the five pi
 I·R + L·di/dt along the node itself, and that appears on every monitor at once, same sign,
 same instant.
 
-**And we have built exactly that loop.** JP2 is removed and we run two supplies — V+ into
-J1:3 returning on J1:4, and the bench supply for control power into J5:1 returning on J5:2.
-Those two returns are shorted together *inside the board*. If both supplies are
-earth-referenced, the loop closes through earth, and the path runs straight through the copper
-the monitors use as their reference. The scope's ground clip adds a second loop in parallel.
+## What the as-built wiring shows
 
-That predicts everything we see: one event, zero lag, all four monitor pins, **both drivers**
-(they share the supplies), and nothing when probing the expt-ctrl box directly, where probe
-ground and source ground sit together.
+Checked against the enclosure photo and the as-built description (2026-12-27):
+
+**Correct:** both monitor BNC returns land on **J3:4**, the pin the datasheet designates
+"the ground reference for the monitors on connector J3". That is exactly right, and it means
+the monitor readout reference is *not* the fault.
+
+**The fault is an external GND–GND jumper between J5 and J2.** Those two pins are already
+one node inside the module, so the wire adds a second, parallel path — a closed loop around
+the internal copper. Current then divides between the two paths in inverse proportion to
+impedance, and at 58 kHz that is set by inductance, not resistance.
+
+Why this particular pair is the worst one on the board:
+
+- **J5:2 is internally connected to J1:4** — the high-current return. One end of the jumper
+  therefore hangs off the dirtiest node on the board.
+- **J2:2 is the modulation reference.** MOD INPUT is not a passive pin: it is a live command
+  input that *sums with the trimpot*, at **2 A/V**.
+
+So the disturbance does not merely corrupt the readout — it is injected as a **real current
+command**:
+
+> SET = trimpot + 2 A/V × [ V(J2:1) − V(J2:2) ]
+
+50 mV on J2:2 is a 100 mA command. The setpoint genuinely moves; SET MON is reporting it
+honestly.
+
+**The datasheet concedes the mechanism itself.** JP1 shorts MOD INPUT to GND (J2:1–J2:2) and
+is specified to *"minimize output current noise"*. Shorting an unused input to its own
+reference can only reduce *output current* noise if that path carries gain. External
+modulation requires JP1 removed, so the configuration we need is the exposed one.
+
+**Second loop: the BNC bulkheads.** Three panel feedthroughs carry MOD INPUT, SET MON and
+I MON. If the shells are bonded to the aluminium case, circuit ground touches the chassis at
+three points landing on three *different* board GND pins, and the case becomes a parallel
+conductor bridging them. Isolated bulkheads leave one path and no loop.
+
+This predicts everything we see: one event, zero lag, all four monitor pins, **both drivers**
+(wired identically), only while conducting, and nothing when probing the expt-ctrl box
+directly, where probe ground and source ground sit together.
 
 A further check points the same way: SET MON / I MON = **2.0× rms on the bottom driver and
 2.1× on the top** — the same fixed ratio, reproduced on an independent driver. That is one
@@ -74,9 +106,8 @@ together. At the driver's monitor terminal, the loop encloses the driver, its su
 expt-ctrl box and the scope.
 
 The board photos support this. There is **no inductor or transformer anywhere on the
-LD10CHA** — it is a linear driver and has no 58 kHz of its own. It is also running bare on
-standoffs with no enclosure, and the monitors come off screw terminals on unshielded flying
-leads. There is nothing between the noise and the measurement.
+LD10CHA** — it is a linear driver and has no 58 kHz of its own. Whatever is at 58 kHz was
+made somewhere else and conducted in.
 
 ## One more sanity check
 
@@ -96,13 +127,21 @@ If the setpoint really were moving by 368 mA, the field would be moving. It is n
 than **8.7 mA**. The field is stable to better than 0.8 %. The problem is that we **cannot
 read the monitors**, not that the current is bad.
 
-## Next, in this order (≈10 minutes)
+## Next, in this order
 
-- [ ] **Short the probe tip to its own ground clip** at the driver's GND terminal, everything still powered. If 58 kHz is still on the screen, it is a ground loop and neither monitor is actually noisy
-- [ ] **Measure differentially** — differential probe, or CH1 − CH2 with two matched probes. Whatever survives is real; whatever cancels was common-mode
-- [ ] **AC-couple V+ and the +5 V control rail**, 20 mV/div. 58 kHz on a rail means it is conducted, and the culprit is a supply
-- [ ] **Move the scope to a different outlet**, or run it on battery
-- [ ] **Unpowered continuity check:** J1:4 ↔ J5:2 (expect short), and **driver A J1:4 ↔ driver B J1:4 with all cables off (must be open)** — if the two drivers share a return, that is the loop
+**Power down before touching any ground wire.** Opening a return path while coil current is
+flowing produces an inductive kick, and no output clamp is fitted yet.
 
-Only after those: single-point star ground, then shielded twisted pair for MOD INPUT and the
-monitor leads.
+- [ ] **Remove the J5–J2 GND jumper.** The pins are internally connected, so nothing is disconnected by removing it
+- [ ] **Continuity: BNC shell ↔ case.** Isolated is what we want. If bonded, fit shoulder washers or isolated bulkheads
+- [ ] **Count the circuit-ground-to-case contacts and reduce them to exactly one**, taken at the V+ supply return
+- [ ] **Re-measure SET MON and I MON** at identical scope settings; keep before/after screenshots
+- [ ] **Measure differentially** — CH1 − CH2 with two matched probes, tips on SET MON and J3:4. Whatever survives is real; whatever cancels was common-mode
+- [ ] **AC-couple V+ and the +5 V control rail**, 20 mV/div. 58 kHz on a rail means it is conducted and the culprit is a supply
+- [ ] **Unpowered continuity:** driver A J1:4 ↔ driver B J1:4, all cables off — **must be open**
+
+**Standing rule: never wire two board GND pins to each other externally.** The module already
+joins them internally as a Kelvin partition; every external link undoes that design.
+
+The fix is topology, not filtering. **Never put a capacitor across the coil** — it tanks with
+the winding and can push the loop into oscillation.
