@@ -6,10 +6,54 @@ current — the output does not follow the command. **Swapping to a different LD
 not help**, which is the most informative single fact in the report: it rules out a faulty
 driver and puts the cause in the load or the wiring.
 
+> **Revised 2026-12-27** after reconstructing the board and the as-built enclosure wiring.
+> Two candidates were added (a clamp conducting in normal operation; the output not actually
+> being enabled), one was promoted from "partial bypass" to "total loss of control" (a short
+> from the LDC side to earthed metal), and the topology section at the top is new and is what
+> makes that promotion necessary.
+
 Bench note on the page: *"the inductance is probably too high and won't respond. The
 controller is not the problem."* The second half is right. The first half is almost
 certainly wrong, and it matters, because chasing inductance means rewinding a coil that is
 probably fine.
+
+---
+
+## First, the topology — because it changes what a "short" means
+
+Two separate pin descriptions on datasheet p. 4 say the same thing:
+
+> **J1:2 LDA** — "Connect this pin to the Laser Diode Anode. *This pin is internally
+> connected to V+.*"
+> **J1:3 V+** — "*It is internally connected to the laser diode anode (LDA).*"
+
+So **LDA is not an output. It is V+.** The load hangs between the rail and `LDC`, and `LDC`
+is the node the driver actually controls:
+
+```
+V+ ──┬── J1:3
+     └── J1:2 LDA ──[ coil ]── J1:1 LDC ──▶ pass element + current sense ──▶ J1:4 GND
+                                            └── this is the only thing being regulated
+```
+
+Everything the loop knows about the current, it knows from the sense element **between LDC
+and GND**. That has one brutal consequence:
+
+> **Any contact between the LDC-side of the load and ground destroys control completely.**
+
+Current then runs `V+ → coil → (earth) → GND`, **bypassing the sense element entirely**. The
+loop measures too little current, commands harder, and still cannot move the real coil
+current. The phrase from the bench — *"connect it and it overrides the driver"* — describes
+this exactly. A short on the **LDA** side looks completely different: V+ straight to ground,
+and the bench supply current-limits.
+
+This matters now because the 2026-12-27 enclosure photograph shows the driver **in an
+aluminium case with circuit ground bonded to it**. Earth is no longer somewhere out in the
+lab; it is 2 cm from the output terminals, and it is on the chamber too.
+
+**None of this is the J5–J2 ground fault.** That one explains the 58 kHz on the monitors and
+nothing else. These are two independent problems, and fixing the jumper will not make this
+coil drivable. See [monitor-noise.md](monitor-noise.md).
 
 ---
 
@@ -73,6 +117,13 @@ there is nothing a different LD10CHA can do about it. **This single-handedly exp
 Remember the project already has this failure mode once: the rectangular MOT coil at
 ≈4.8 Ω hot needs V+ ≥ 14 V for 2.5 A and only had 12 V. Same mechanism, worse coil.
 
+**The datasheet describes this in the bench's own words** (p. 11):
+
+> "As the current increases, the voltage drop may increase to the point that it reaches the
+> Compliance Voltage limit of the current source. Once that occurs, **the current source is
+> no longer able to increase the current driven to the load even if you increase the
+> setpoint.**"
+
 ### 2. The LIM trimpot set below the setpoint
 
 The LD10CHA clamps its output at the LIM setting. If LIM sits below what you are
@@ -80,7 +131,26 @@ commanding, the driver holds the limit and **ignores MOD INPUT entirely** — a 
 override. The bench plan sets LIM to 3.0 A in Step 1; if that was done with a different
 coil in mind, or the pot was moved, this is a 10-second explanation.
 
-**Check:** read **I LIM MON × 4 A/V**. Compare with the setpoint.
+Datasheet, same page: "If the setpoint is greater than the limit, the LDxCHA will **hold the
+output current at or slightly below the limit**."
+
+**Check:** read **I LIM MON × 4 A/V** (`J2:4`, referenced to `J2:6`). Compare with the
+setpoint.
+
+### 2b. The output is not actually enabled, or you are not waiting for it
+
+Three things from the datasheet that look like "no response" and are not:
+
+- **`LD STATUS` (J2:5) is a direct readout:** +5 V when output current is enabled, 0 V when
+  disabled. Measure it against `J2:6`. There is also an **on-board ENABLE LED** — just look
+  at it. This is the cheapest check in the whole document.
+- **`ENABLE` (J2:3) must be held below 0.3 V**, and an internal 10 kΩ pull-up holds it high
+  if it floats. A marginal connection or a shifted ground reference disables the output.
+- **Output switches on only after a 2-second CDRH delay** from the enable signal, then
+  **slow-starts to setpoint over 20 ms**.
+
+These apply to every coil equally, so they do not explain why *this* coil is singled out —
+but they are 30 seconds of ruling-out before anything harder.
 
 ### 3. Open or high-resistance connection
 
@@ -114,30 +184,82 @@ fits this well.
 disconnected. Every driver must have its **own pair of wires to its own coil**, with no
 shared return anywhere.
 
-### 6. A short to the chamber
+### 6. A short from the LDC side to earthed metal — promoted 2026-12-27
 
-If the winding has shorted to the vacuum chamber or a mount, and the chamber is tied to the
-same ground as the supply, part of the current bypasses the coil.
+Previously filed as "part of the current bypasses the coil". Given the topology above, that
+was far too mild: a short from the **LDC side** to the chamber, a mount, a shield or the
+enclosure itself takes the regulated node to ground and the driver loses authority
+**completely**, not partially. It is also the candidate that best fits every reported
+detail — it appears the instant the coil is connected, it is immune to swapping drivers, and
+it would single out whichever coil is physically closest to earthed metal.
 
-**Check:** DMM from each coil terminal to chamber ground. Expect open.
+**Check (1 minute, unpowered, coil disconnected from the driver):** DMM from **each** coil
+lead to the chamber, to the coil former's mount, and to the driver enclosure. **Expect open,
+>10 MΩ.** Anything finite is the answer.
+
+### 7. The output clamp conducting in normal operation — new 2026-12-27, unconfirmed
+
+The enclosure photograph shows **two axial devices with heavy tinned leads soldered in free
+air between the `J1` output screws and the panel feedthroughs** — consistent with a series
+diode + TVS pair already fitted. The markings are not readable, so this is unconfirmed. But
+if a clamp *is* across `LDA`–`LDC`, there is a failure mode nobody has considered.
+
+In normal operation the voltage the clamp sees is just the coil's own drop:
+
+> V(LDA) − V(LDC) = I · R_coil
+
+The design in this repo sizes the TVS at a **1.5KE10A, 8.55 V standoff**, chosen for the MOT
+coils. For a high-resistance bias coil that threshold arrives at a very low current:
+
+| R_coil | Current at which I·R reaches 8.55 V |
+|---|---|
+| 4.8 Ω (rectangular MOT coil, hot) | 1.8 A |
+| 12 Ω | 0.71 A |
+| **20 Ω** | **0.43 A** |
+| **40 Ω** | **0.21 A** |
+
+Past that point the clamp conducts in steady state and shunts current around the winding.
+The loop still regulates the *total* through the sense element, so I MON looks plausible
+while the field does not grow — and because a TVS is a steep nonlinearity, almost all of any
+further command goes into the clamp. **The command stops doing anything**, which is the
+reported symptom, and it would hit the highest-resistance coil first, which is why only this
+one looks broken.
+
+It also survives "swapping drivers does not help", *provided the clamp lives in the box
+harness rather than on the driver module* — both boxes were presumably built the same way.
+
+**Check:** command a current and put a DMM **across the coil**. If the voltage pins at
+roughly 8.5–10 V no matter what you command, the clamp is conducting. Decisive version: lift
+one clamp lead and retry.
+
+> If this turns out to be it, the fix is **not** to remove protection. It is to size the
+> standoff above the coil's worst-case normal drop, which for a 20 Ω coil at 0.5 A means a
+> part rated well above 10 V. See
+> [reference/clamp-sizing-and-imon.md](../reference/clamp-sizing-and-imon.md) — the sizing
+> there assumes a low-resistance MOT coil and does **not** transfer to a bias coil.
 
 ---
 
 ## Triage — 15 minutes, in this order
 
-1. **DMM the coil** (driver off): R and continuity, terminal to terminal. → settles
-   candidates 1 and 3.
-2. **DMM coil to chamber ground.** Expect open. → candidate 6.
-3. **Compute** I_max = (V+ − 2)/R and compare with what you are commanding. → candidate 1.
-4. **Read I LIM MON** × 4. → candidate 2.
-5. **Continuity between the two drivers' output terminals**, everything unplugged.
-   → candidate 5.
-6. **Command 0.1 A and measure LDC to GND** with the DMM. LDC ≈ V+ − I·R means the loop is
-   regulating and candidates 1–3 and 5 are clear; LDC ≈ 0 means saturated.
-7. Only if 1–6 are all clean: **scope LDC differentially** for oscillation. → candidate 4.
+Unpowered first, then powered. Nothing here needs a scope.
 
-Step 1 alone will probably end this. The whole question is one DMM reading away, and the
-project has now gone two bench sessions without it.
+| # | Do | Settles |
+|---|---|---|
+| 1 | **Look at the ENABLE LED**, or read `LD STATUS` (J2:5 vs J2:6): +5 V = enabled | 2b |
+| 2 | **DMM the coil**, terminal to terminal: R and continuity | 1, 3 |
+| 3 | **DMM each coil lead to chamber / mount / enclosure.** Expect **open, >10 MΩ** | **6** |
+| 4 | **Compute I_max = (V+ − 2)/R** and compare with what you are commanding | **1** |
+| 5 | **Read I LIM MON × 4 A/V** and compare with the setpoint | 2 |
+| 6 | **Continuity between the two drivers' output terminals**, everything unplugged | 5 |
+| 7 | **Command a current, DMM across the coil.** Pinned at ~8.5–10 V regardless of command = clamp conducting | **7** |
+| 8 | **Command 0.1 A, DMM LDC to GND.** ≈ V+ − I·R = the loop is regulating; ≈ 0 = saturated | 1, 3, 5 |
+| 9 | Only if all of the above are clean: **scope LDC differentially** for oscillation | 4 |
+
+**Steps 2 and 3 alone will probably end this** — one resistance and one insulation reading.
+The project has now gone two bench sessions without either, and no coil resistance or
+inductance has ever been measured. That, not the inductance theory, is what is blocking the
+diagnosis.
 
 ---
 
