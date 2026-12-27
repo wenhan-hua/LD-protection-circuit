@@ -38,7 +38,7 @@ All values verified against the LDxCHA series datasheet (2024 edition), per-mode
 | **I MON** | **4 A / V** |
 | I SET MON / I LIM MON | 4 A / V |
 | Monitor accuracy | 0.64 % of full scale |
-| Max internal dissipation | **50 W** no airflow · **70 W** with 5.5 CFM (25 °C) |
+| Max internal dissipation | **50 W** no airflow · **70 W** with **12 CFM** (25 °C) |
 | Recommended heatsink | **MULTI-HTSK-HI** |
 | Bandwidth | 660 kHz (resistive load) |
 | MOD INPUT damage threshold | ≤ −3 V or ≥ +8 V |
@@ -181,8 +181,9 @@ through the 4 A/V monitor gain it looks like up to **368 mA peak-to-peak**.
 | | Argument |
 |---|---|
 | (a) | At 58 kHz a 3.8 mH coil is **1.38 kΩ**. From a 12 V rail the current cannot ripple by more than **8.7 mA** — the monitors claim **42×** that |
-| (b) | **SET MON carries it at 92 mV, larger than I MON's 32–40 mV.** SET MON is a buffered copy of the setpoint and is not in the current path at all, so current noise cannot appear there |
+| (b) | **SET MON carries it at 92 mV, larger than I MON's 32–40 mV**, and demonstrably the *same event*: envelope cross-correlation **r = 0.92–0.97 on all six channel pairs, every one at zero lag**, across two different drivers. Independent signal paths cannot do that — they share only the **ground node**. The datasheet confirms the mechanism: **J1:4 (high current return) and J5:2 are internally connected**, one node on five pins (p. 4). See [reference/board-layout.md](reference/board-layout.md) |
 | (c) | The experiment-control output, probed directly, is **flat** |
+| (d) | The LD10CHA's own spec is **22 µA RMS noise current at 100 kHz** (p. 6) — **5.5 µV** on I MON. We see 92 mV, about **17 000×** the driver's entire rated output noise |
 
 So the disturbance enters between the MOD INPUT connector and the monitor buffers — the
 driver's internal reference, its ground, or the measurement. The 58 kHz rate, the fixed
@@ -243,6 +244,8 @@ Mistakes found and fixed. Recorded so nobody acts on the superseded numbers.
 | 2026-12-26 | 11 Hz distortion cause **unknown**, three live hypotheses | **H2 — supply sag, confirmed** | Bench supplies fixed it. H1 is still open as the explanation for §5 Open 2; H3 is untested |
 | 2026-12-26 | Bench note: the undrivable coil has "inductance too high" | **Inductance cannot cause loss of DC control** | At DC an inductor is a short; even 1 H settles in 100 ms at 10 V. Chasing it means rewinding a coil that is probably fine. See [analysis/undrivable-coil.md](analysis/undrivable-coil.md) |
 | 2026-12-26 | 58 kHz on I MON read as ≈368 mA of current ripple | **Not current at all** | The coil is 1.38 kΩ at 58 kHz; the physical ceiling from a 12 V rail is 8.7 mA. SET MON, which carries no current, shows it larger still. See [analysis/monitor-noise.md](analysis/monitor-noise.md) |
+| 2026-12-26 | 70 W with **5.5 CFM** | 70 W with **12 CFM** | 5.5 CFM is the 2.5 A and 5 A models; the 10 A and 15 A models need **12 CFM** (datasheet p. 6). No practical impact — we run at 50 W with no airflow — but the number was wrong |
+| 2026-12-26 | Monitor noise entry point unlocated | **J1:4 and J5:2 are the same internal node** | The datasheet says so twice (p. 4). One ground node on five pins, and we run two supplies whose returns meet on it. See [reference/board-layout.md](reference/board-layout.md) |
 
 > ⚠️ **Documents not yet updated for the LD10CHA correction:** `design-summary.md`,
 > `final-design.md`, `order-list.md`, `alternatives/series-resistor.md`,

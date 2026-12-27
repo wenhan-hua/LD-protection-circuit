@@ -70,7 +70,7 @@ wire gauge and geometry only.
 Monitor accuracy is 0.64 % of full scale. MOD INPUT is damaged below −3 V or above +8 V.
 
 Other verified LD10CHA limits: max output **10 A**; V+ range **5–30 V**; compliance
-**always V+ − 2 V**; max internal dissipation **50 W no airflow / 70 W with 5.5 CFM**
+**always V+ − 2 V**; max internal dissipation **50 W no airflow / 70 W with 12 CFM**
 (both at 25 °C); recommended heatsink **MULTI-HTSK-HI**; bandwidth 660 kHz.
 **No maximum LDC voltage is published.**
 

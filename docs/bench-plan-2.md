@@ -53,7 +53,7 @@ Background: [analysis/undrivable-coil.md](analysis/undrivable-coil.md) ·
 | — | I SET MON · I LIM MON | **4 A / V** |
 
 Compliance **always V+ − 2 V** · V+ range 5–30 V · max 10 A · 50 W no airflow / 70 W with
-5.5 CFM · **no published maximum LDC voltage**.
+12 CFM · **no published maximum LDC voltage**.
 
 ---
 

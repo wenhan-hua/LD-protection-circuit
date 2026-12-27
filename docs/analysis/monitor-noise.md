@@ -62,7 +62,25 @@ What "noisy SET MON" therefore means: the monitor outputs are referenced to the 
 between the two. Which is also why probing expt ctrl directly looked clean — a different
 node with a different ground path, where probe ground and source ground sit together.
 
-### (c) The command itself is clean
+**The board confirms the mechanism.** The LDxCHA has **one ground node brought out on five
+pins**, and the datasheet says so twice: J1:4 is "used for high current return. *This pin is
+internally connected to pin J5:2*", while J2:2, J2:6, J3:4 and J5:2 each carry the warning
+"*not to be used for high current return*". The split is a Kelvin partition that only works
+while the user keeps load current out of the four quiet pins — and we run **two separate
+supplies** (JP2 removed, bench supply on J5 for control power) whose returns meet on exactly
+that node. Full reconstruction, and the 20-minute continuity check that would confirm it:
+**[reference/board-layout.md](../reference/board-layout.md)**.
+
+![ground topology](../../figures/ground-topology.png)
+
+### (c) It is 17 000× the driver's own rated noise
+
+The datasheet's spec for the LD10CHA (p. 6) is **22 µA RMS noise current at 100 kHz**, at
+500 mA output. At the 4 A/V monitor gain that is **5.5 µV** on I MON. We are looking at
+**92 mV**. Whatever is on those pins, the driver's output stage did not make it — not even
+if it were performing 10 000 times worse than specified.
+
+### (d) The command itself is clean
 
 Screenshot `08-exptctrl-direct-ch3.png` probes the experiment-control output directly:
 dead flat at 620 mV, 200 mV/div. If the setpoint really were moving by 368 mA (= 184 mV on
