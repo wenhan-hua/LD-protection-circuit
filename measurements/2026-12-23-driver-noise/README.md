@@ -77,6 +77,9 @@ signal. The 58 kHz result sits far below Nyquist and is unaffected.
 
 ## Analysis
 
+[`notion-writeup.md`](notion-writeup.md) is this analysis rewritten for the lab notebook —
+paste it into the Notion page and attach the three figures from `figures/`.
+
 Reproduce with:
 
 ```sh
