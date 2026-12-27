@@ -1,6 +1,13 @@
+> ✅ **RUN 2026-12-23 — partially. Steps 4 and 6 are done: the supply was the fault.**
+> Replacing the 12 V / 3 A wall adapter with bench supplies fixed the 11 Hz distortion, so
+> **H2 is confirmed**. **Step 2 — measure the coil resistance — was not run**, and two new
+> problems appeared. The live plan is now **[bench-plan-2.md](bench-plan-2.md)**; the
+> session record is [measurements/2026-12-23-driver-noise/](../measurements/2026-12-23-driver-noise/).
+> Steps 3 and 7–9 below are still valid and are picked up as Part D of bench plan 2.
+
 # Bench Plan — LD10CHA / MOT Coil Debug
 
-**Date:** 2026-12-23 · **Est. time:** 2–3 hours · **Status:** ready to run
+**Date:** 2026-12-23 · **Est. time:** 2–3 hours · **Status:** partially run — see the banner
 
 ---
 

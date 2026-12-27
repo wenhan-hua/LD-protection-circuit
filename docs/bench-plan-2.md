@@ -1,0 +1,319 @@
+# Bench Plan 2 — the 58 kHz noise and the undrivable coil
+
+**Date written:** 2026-12-26 · **Est. time:** 2 hours · **Status:** ready to run
+**Supersedes:** [bench-plan.md](bench-plan.md), whose Steps 4 and 6 are done — the supply
+was the fault. Its **Step 2 (measure the coil resistance) was never run and is repeated
+here as Part A.**
+
+---
+
+## Objective
+
+Three things, in this order:
+
+| Part | Question | Time |
+|---|---|---|
+| **A** | What is each coil's resistance? *(still unmeasured after two sessions)* | 20 min |
+| **B** | Why can the small bias coil not be controlled at all? | 20 min |
+| **C** | Where does the 58 kHz on the monitor pins come from, and is it even in the circuit? | 60 min |
+
+Parts A and B are mostly a multimeter. Do them first — B probably ends at the second
+reading, and everything in C is easier once the coils are characterised.
+
+Background: [analysis/undrivable-coil.md](analysis/undrivable-coil.md) ·
+[analysis/monitor-noise.md](analysis/monitor-noise.md) ·
+[2026-12-23 session](../measurements/2026-12-23-driver-noise/)
+
+---
+
+## ⚠️ Read before powering on
+
+- **LDC is a live, floating node.** Never attach a single-ended scope probe to it — the
+  ground clip shorts the driver output to ground. **Differential or isolated probe, or a
+  battery-powered handheld scope.**
+- **Set LIM before connecting any coil.** The LD10CHA can deliver 10 A.
+- The LDxCHA case is isolated from electrical ground. Observe ESD precautions.
+- **The 12 V / 3 A wall adapter does not come back.** Bench supplies only.
+
+## Equipment
+
+- [ ] DMM (the main instrument for Parts A and B)
+- [ ] Oscilloscope ≥ 2 channels + **differential or isolated probe** (mandatory)
+- [ ] Bench supplies, 12–30 V, ≥ 5 A
+- [ ] A battery + potentiometer, or a clean DC source, for MOD INPUT (Part C2)
+- [ ] Short length of wire for a sniffer loop (Part C4)
+- [ ] LCR meter if one can be borrowed — would settle L directly
+
+## LD10CHA transfer functions
+
+| Pin | Function | Gain |
+|---|---|---|
+| J2:1 | MOD INPUT (CC mode) | **2 A / V** |
+| J3:2 | I MON | **4 A / V** |
+| — | I SET MON · I LIM MON | **4 A / V** |
+
+Compliance **always V+ − 2 V** · V+ range 5–30 V · max 10 A · 50 W no airflow / 70 W with
+5.5 CFM · **no published maximum LDC voltage**.
+
+---
+
+# Part A — Measure every coil
+
+Driver **off and disconnected** for A1. No LCR meter needed for R.
+
+## A1 — DMM, cold, at the J1 terminal
+
+Measure terminal to terminal, then each terminal to chamber ground.
+
+| Coil | R cold (Ω) | → chamber ground | Continuity OK? |
+|---|---|---|---|
+| Rectangular 200×90, 22 AWG | ______ | ☐ open ☐ **shorted** | ☐ |
+| Oval 80×40, 18 AWG | ______ | ☐ open ☐ **shorted** | ☐ |
+| **Small bias coil** | ______ | ☐ open ☐ **shorted** | ☐ |
+| Glass-cell axis shim | ______ | ☐ open ☐ **shorted** | ☐ |
+
+> Subtract the lead resistance: short the probes together first and note the reading.
+> On a 1 Ω coil this is not a refinement, it is most of the measurement.
+
+## A2 — R under load, using the driver as the instrument
+
+For each coil, command a low steady current and measure **LDC to GND** (differential
+probe or DMM):
+
+> **R_total = (V+ − LDC) / I**
+
+| Coil | I cmd | MOD IN (V) | V+ (V) | LDC (V) | **R_total** | Agrees with A1? |
+|---|---|---|---|---|---|---|
+| Rectangular | 0.5 A | 0.25 | | | | |
+| Rectangular | 1.0 A | 0.50 | | | | |
+| Oval | 0.5 A | 0.25 | | | | |
+| Bias coil | 0.1 A | 0.05 | | | | |
+| Shim | 0.5 A | 0.25 | | | | |
+
+The difference between A2 and A1 is the **cable + connector resistance**. The project has
+been assuming 0.8 Ω for it; this is the chance to check that.
+
+## A3 — Compliance headroom, per coil
+
+| Coil | R_total | I_max at 12 V = (12−2)/R | Working I | V+ needed = 2 + I·R | ☐ |
+|---|---|---|---|---|---|
+| Rectangular | | | 2.5 A | | |
+| Oval | | | | | |
+| Bias coil | | | | | |
+| Shim | | | | | |
+
+> **Any row where "V+ needed" exceeds the rail in use is a saturated driver.** That row has
+> no control authority and no amount of swapping drivers will change it.
+
+---
+
+# Part B — The undrivable coil
+
+Do A1 and A3 for the bias coil first. They may already finish this.
+
+## B1 — The four cheap checks
+
+| # | Check | Reading | Verdict |
+|---|---|---|---|
+| 1 | **R_bias from A1** | ______ Ω | > (V+−2)/I_cmd → **compliance saturation, candidate 1** |
+| 2 | **I LIM MON × 4** | ______ A | below the setpoint → **LIM override, candidate 2** |
+| 3 | **Continuity, driver A output ↔ driver B output**, all coils unplugged | ☐ open ☐ **connected** | connected → **shared return, candidate 5** |
+| 4 | **Bias coil ↔ chamber ground** (from A1) | ☐ open ☐ **shorted** | shorted → **candidate 6** |
+
+### ✅ Decision point
+
+> **If R_bias > (V+ − 2) / I_commanded → stop. It is compliance saturation.**
+> Go to B3. Do not scope anything, do not rewind anything.
+
+## B2 — Only if B1 is clean: is it oscillating?
+
+1. Connect the bias coil. Command a low current, e.g. 0.1 A.
+2. **Differential probe on LDC.** 10 µs/div, then 1 µs/div.
+3. Record:
+
+   - [ ] **Clean DC** → the loop is fine; re-examine B1, something was missed
+   - [ ] **Large oscillation** → candidate 4, loop instability. Note its frequency: ______
+   - [ ] **LDC pinned near 0 V** → saturated after all; recheck R
+   - [ ] **LDC pinned near V+** → open circuit; recheck continuity
+
+4. If it oscillates, try damping and re-check: series 2–10 Ω, or an RC snubber across the
+   coil (**resistor in series with the capacitor** — a bare capacitor across the coil is
+   forbidden).
+
+| Damping tried | LDC behaviour | Controllable? |
+|---|---|---|
+| none | | |
+| series ___ Ω | | |
+| RC ___ Ω + ___ nF | | |
+
+## B3 — Fix and verify
+
+| Fix | Applied? | Result |
+|---|---|---|
+| Raise V+ to ______ V | ☐ | |
+| Reduce the commanded current to ______ A | ☐ | |
+| Give the coil its own dedicated return pair | ☐ | |
+| Other | ☐ | |
+
+- [ ] Bias coil holds a steady commanded current
+- [ ] MOD INPUT has authority — changing the command changes I MON × 4 proportionally
+- [ ] Driver dissipation = LDC × I = ______ W, under 50 W ☐
+
+---
+
+# Part C — The 58 kHz
+
+**Do C1 and C2 before touching anything else.** Half of the possible cures are pointless if
+the noise turns out to be in the measurement, and the on/off evidence so far is confounded.
+
+## C1 — ⭐ Is it even in the circuit? *(2 minutes, costs nothing)*
+
+1. Leave everything powered and running exactly as it was.
+2. At the monitor connector, **short the probe tip to its own ground clip.**
+3. Look at the screen.
+
+| What you see | Conclusion | Then |
+|---|---|---|
+| **58 kHz still there** | **Ground loop — you were measuring the measurement** | Fix grounding (C6 fix 1) before anything else |
+| Flat | The noise is genuinely on the pin | Continue to C2 |
+
+Record: probe-shorted amplitude ______ mV pk-pk, vs ______ mV on the live pin.
+
+## C2 — ⭐ Break the "expt ctrl on/off" confound
+
+The 2026-12-23 comparison turned the expt-ctrl box off, **which also set the current to
+zero**. Two variables, one test. Separate them:
+
+1. Ground MOD INPUT (or fit JP1) and use the driver's own **SET trimpot**, or drive MOD
+   INPUT from a **battery + potentiometer**.
+2. Command the **same current as before, ≈1.2 A** — match it on I MON.
+3. Look for 58 kHz.
+
+| Result | Conclusion |
+|---|---|
+| **58 kHz persists** | Source is the driver, its supply, or the measurement — go to C3 |
+| **58 kHz vanishes** | **The expt-ctrl box is the source, confirmed** — go to C5 |
+
+| Configuration | I MON (V) | 58 kHz amplitude | Present? |
+|---|---|---|---|
+| expt ctrl, 1.2 A *(reference: 72 mV)* | | | ☐ |
+| SET trimpot / battery, 1.2 A | | | ☐ |
+| SET trimpot / battery, 0 A | | | ☐ |
+
+## C3 — Find the clock
+
+Scope on any monitor pin. Switch off **one box at a time** and watch for 58 kHz.
+
+| Equipment switched off | 58 kHz gone? | Amplitude |
+|---|---|---|
+| Experiment control box | ☐ | |
+| Bench supply — driver 1 | ☐ | |
+| Bench supply — driver 2 | ☐ | |
+| +5 V control supply | ☐ | |
+| TEC controller(s) | ☐ | |
+| Laser current controller(s) | ☐ | |
+| Nearby wall-wart SMPS | ☐ | |
+| Oscilloscope on battery / different outlet | ☐ | |
+
+Also: **scope V+ AC-coupled at the J1 terminal, 20 mV/div.**
+
+| V+ ripple at 58 kHz | Conclusion |
+|---|---|
+| Present | **Conducted** — the supply rail is carrying it. The culprit is a supply |
+| Absent | Not conducted on V+ — look at ground and radiated coupling |
+
+Record: V+ ripple ______ mV pk-pk, phase relative to the monitor spike ______.
+
+## C4 — Conducted or radiated?
+
+Make a 2–3 turn loop of wire, a few cm across, in series with the scope probe. Hold it
+**near but not touching** the driver, the coil cable, and each supply in turn.
+
+| Position | 58 kHz picked up? | Amplitude |
+|---|---|---|
+| Near driver J1 | ☐ | |
+| Along the coil cable | ☐ | |
+| Near supply 1 | ☐ | |
+| Near the expt-ctrl box | ☐ | |
+
+> Strong pickup through the air means the cure is **layout and shielding**, not filtering.
+
+## C5 — ⭐ One spike, properly
+
+This is the capture we do not have. Everything so far is the scope's screen export,
+decimated to 5 MS/s, so 58 kHz could in principle be an alias of something much faster.
+
+1. **Single shot, full memory**, maximum sample rate.
+2. Trigger on the spike. Timebase **200–500 ns/div**.
+3. Record:
+
+| Quantity | Value |
+|---|---|
+| Spike rise time | ______ ns |
+| Ring frequency within the spike | ______ MHz |
+| Spike amplitude | ______ mV |
+| Burst repetition rate, from the scope's hardware frequency counter | ______ kHz |
+
+- [ ] The counter reads ≈58 kHz → the rate is real, not an alias
+- [ ] Save the full-memory waveform to `measurements/` as CSV
+
+> The ring frequency names *which* loop is resonating. The rise time says how much
+> bandwidth any cure has to cover.
+
+## C6 — Cures, cheapest first
+
+Apply in order, re-measuring the monitor pk-pk after each.
+
+| # | Fix | Applied | Monitor pk-pk after |
+|---|---|---|---|
+| 1 | **Single-point star ground** for driver, supplies, expt ctrl and scope; lift redundant returns | ☐ | |
+| 2 | **Differential measurement** of the monitors | ☐ | |
+| 3 | **Twisted pair + shield** on MOD INPUT and the monitor leads, shield grounded at the driver end only | ☐ | |
+| 4 | **RC on the monitor outputs, for logging only** — 1 kΩ + 100 nF, f₋₃dB ≈ 1.6 kHz, 30 dB down at 58 kHz. Does not touch the control loop | ☐ | |
+| 5 | **Replace the converter C3 named** with a linear supply | ☐ | |
+| 6 | **Common-mode choke** on the supply leads into the driver | ☐ | |
+| 7 | Ferrite + 100 nF at MOD INPUT — only if C2 showed the command path carries it | ☐ | |
+
+> ⚠️ **Never put a capacitor across the coil.** It forms an LC tank with the winding,
+> presents a high impedance to the current source at resonance, and can drive the loop into
+> oscillation. Filter the supply, the command, and the monitor *readout* — never the load.
+
+### Success criterion
+
+Not "zero noise". **The monitors become readable enough to finish the bench plan** — a
+steady current visibly steady, a slow ramp visibly a ramp. Target: monitor pk-pk below
+**10 mV** (= 40 mA), at which point the reading is within sight of the coil's own physical
+ceiling of ≈9 mA.
+
+---
+
+# Part D — Finish the original plan
+
+Once A–C are done, the remaining steps of [bench-plan.md](bench-plan.md) still apply and
+are now measurable:
+
+- [ ] **Step 3** — DC baseline and the 5-minute thermal drift check, per coil
+- [ ] **Step 7** — set the final V+ from the measured resistances (A3)
+- [ ] **Step 8** — reinstall D1 + TVS, sized to the final V+
+- [ ] **Step 9** — final verification
+
+---
+
+## Data to bring back
+
+1. **Measured R for all four coils** (A1, A2) — the single most valuable number, twice deferred
+2. Whether the bias coil's R explains its loss of control (B1)
+3. The **probe-shorted** reading (C1) — this one line reinterprets everything else
+4. Whether 58 kHz survives without the expt-ctrl box (C2)
+5. Which box, if any, switching off kills it (C3)
+6. **One full-memory single-shot spike capture** (C5), saved as CSV
+
+Drop new captures in `measurements/<date>-<topic>/data/` and point
+`measurements/README.md` at them.
+
+## Still unanswerable from the datasheet
+
+- **Maximum LDC voltage** — unpublished. Every clamp level remains a judgement call below
+  the 28 V compliance figure. Still the single most valuable missing number.
+- **Minimum load resistance, maximum load inductance, loop compensation** — the datasheet is
+  silent. If B2 shows oscillation, this becomes a support question for Wavelength.

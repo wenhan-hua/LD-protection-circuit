@@ -173,7 +173,8 @@ def stamp(pdf_path: Path, name: str):
 
 
 if __name__ == "__main__":
-    targets = sys.argv[1:] or ["docs/bench-plan.md", "docs/project-summary.md"]
+    targets = sys.argv[1:] or ["docs/bench-plan-2.md", "docs/bench-plan.md",
+                               "docs/project-summary.md"]
     for t in targets:
         p = convert(ROOT / t)
         d = fitz.open(p)

@@ -1,6 +1,7 @@
 # MOT Coil Driver — Project Summary
 
-**Last updated:** 2026-12-22 · Companion document: [Bench Plan](bench-plan.md)
+**Last updated:** 2026-12-26 · Companion documents: [Bench Plan](bench-plan.md) ·
+[2026-12-23 session](../measurements/2026-12-23-driver-noise/)
 
 ---
 
@@ -17,8 +18,8 @@ Two things were needed:
 2. **Ramp speed** — turn the field off as fast as the driver can safely tolerate, while the
    current monitor stays trustworthy.
 
-A design for (1) and (2) is complete. **A separate problem has since appeared during
-commissioning and is not yet solved** — see §5.
+A design for (1) and (2) is complete. Commissioning then raised **three separate problems**,
+one of which is now closed and two of which are open — see §5.
 
 ---
 
@@ -62,12 +63,16 @@ gauge, and confirming them is the top priority of the next bench session.**
 | Max current at V+ = 12 V | **≈2.1–2.5 A** ⚠️ | ≈7.1 A ✓ |
 | Status | **problematic** | believed OK, untested |
 
+A third winding, the **small bias coil**, and a **glass-cell axis shim** were also driven on
+2026-12-23. Neither is characterised. The bias coil is the subject of §5, Open 2.
+
 The rectangular coil is the problem child: a long turn (580 mm) in thin wire (22 AWG) gives
 it over 7× the resistance per turn of the oval coil.
 
 ### Supply
 
-**12 V / 3 A wall adapter.** Under suspicion — see §5.
+**Bench supplies, 2026-12-23 onward.** The original 12 V / 3 A wall adapter was the cause of
+the commissioning fault and **must not come back** — see §5.
 
 ---
 
@@ -142,55 +147,85 @@ Full ordering detail: [order-list.md](order-list.md).
 
 ---
 
-## 5. 🔴 Open problem — commissioning fault
+## 5. Commissioning — what is closed and what is open
 
-**Symptoms observed on the rectangular coil:**
+### ✅ Closed — the 11 Hz distortion was the supply
 
-- The current cannot be held steady; it jumps intermittently
-- An 11 Hz sine on MOD INPUT comes out distorted
-- **The distortion sits on the rising and falling edges, not at the peaks**
-- The reported error is much larger than the modulation input
-- One monitor trace appears flat while the command is clearly modulating
+The original commissioning fault (current could not be held steady; an 11 Hz sine came out
+distorted on its **rising and falling edges**; the reported error far exceeded the
+modulation; one monitor looked flat) is **resolved**. On 2026-12-23 the 12 V / 3 A wall
+adapter was replaced with **bench supplies throughout**, and the drivers now reproduce
+square-wave modulation with clean flat tops and fast edges
+([screenshot](../measurements/2026-12-23-driver-noise/data/screenshots/01-drivers-working.png)).
 
-**The TVS has been removed** and the fault persists, so the clamp is not the cause.
+**H2 (supply sag) is confirmed.** The adapter's 3 A rating only supported ≈2.7 A of output
+once the control electronics were accounted for, and its regulation loop could neither
+follow nor sink the di/dt at the edges — which is exactly why the distortion sat on the
+edges and not at the peaks. H1 (compliance saturation) is **not** excluded and remains the
+leading explanation for §5.2; H3 (loop instability) is untested.
 
-### What has been ruled out
+> ⚠️ The wall adapter must not come back, for any coil.
 
-| Candidate | Status |
+### 🔴 Open 1 — 58 kHz spike train on every monitor pin
+
+Full analysis: **[analysis/monitor-noise.md](analysis/monitor-noise.md)** ·
+data and figures: [measurements/2026-12-23-driver-noise/](../measurements/2026-12-23-driver-noise/)
+
+Both LD10CHAs show a spike train on **SET MON and I MON alike**, at **57.5–58.8 kHz**,
+stable to 0.9 % across three different coils and two different drivers, with harmonics past
+300 kHz. Each event is a <0.4 µs edge, +53 mV, followed by a slow sawtooth recovery. Read
+through the 4 A/V monitor gain it looks like up to **368 mA peak-to-peak**.
+
+**It is not coil current.** Three independent arguments:
+
+| | Argument |
 |---|---|
-| Bandwidth / ωL | **Excluded.** At 11 Hz the coil is 97 % resistive; L·di/dt is only ≈0.24 V |
-| TVS conducting periodically | **Excluded.** Needs > 2.5 kHz; also physically removed |
-| Driver thermal foldback | **Unlikely.** 23.8 W is only 48 % of the LD10CHA's 50 W limit |
+| (a) | At 58 kHz a 3.8 mH coil is **1.38 kΩ**. From a 12 V rail the current cannot ripple by more than **8.7 mA** — the monitors claim **42×** that |
+| (b) | **SET MON carries it at 92 mV, larger than I MON's 32–40 mV.** SET MON is a buffered copy of the setpoint and is not in the current path at all, so current noise cannot appear there |
+| (c) | The experiment-control output, probed directly, is **flat** |
 
-### Live hypotheses
+So the disturbance enters between the MOD INPUT connector and the monitor buffers — the
+driver's internal reference, its ground, or the measurement. The 58 kHz rate, the fixed
+clock and the fast-edge/slow-sawtooth shape point at a **switch-mode converter** shared by
+everything on the bench; the LDxCHA output stage is linear and has no 58 kHz of its own.
 
-| # | Hypothesis | Supporting evidence |
+**Consequence:** the *field* is quiet to better than 0.8 %. What the noise actually costs us
+is that **the monitors are unreadable** — drift, overshoot and slow ramps cannot be measured
+through 368 mA of apparent hash, and the bench plan needs exactly those measurements.
+
+First two steps, before any filtering: **short the probe tip to its own ground clip** at the
+monitor connector (if 58 kHz survives, it is a ground loop in the measurement), then
+**command the same current without the expt-ctrl box** — the "expt ctrl off" reference also
+means zero current, so the on/off comparison changes two things at once.
+
+### 🔴 Open 2 — one coil cannot be controlled at all
+
+Full analysis: **[analysis/undrivable-coil.md](analysis/undrivable-coil.md)**
+
+The **small bias coil** (identified on the bench as the rectangular-geometry winding) gives
+the driver no authority over the current. **A different LD10CHA behaves identically**, which
+rules out a faulty driver and puts the cause in the load or the wiring.
+
+The bench note attributes it to inductance. **Inductance cannot do this.** At DC an inductor
+is a short; L only sets how fast the current may change, and even 1 H settles in 100 ms with
+10 V of headroom. What does produce "connect it and there is no control":
+
+| # | Candidate | Settled by |
 |---|---|---|
-| **H1** | **Compliance saturation** — coil R too high, driver runs out of voltage and the loop opens | R ≈ 4.8 Ω hot needs V+ ≥ 14 V; only 12 V available. Explains flat monitor, large error, intermittent jumps |
-| **H2** | **Supply sag** — the adapter's loop is too slow and cannot sink current | Edge-localised distortion is di/dt-correlated. 3 A rating only supports ≈2.7 A of output |
-| **H3** | **Loop instability** | Not yet testable; check only after H1 and H2 are excluded |
+| **1** | **Compliance saturation** — R too high for V+ − 2 V. A many-turn thin-wire bias coil easily reaches tens of Ω; at 20 Ω the driver runs out of voltage at 0.5 A | **DMM the coil** |
+| 2 | **LIM trimpot below the setpoint** — the driver holds the limit and ignores MOD INPUT | read I LIM MON × 4 |
+| 3 | **Open or high-resistance connection** — SET MON at setpoint, I MON ≈ 0 | DMM continuity |
+| 4 | **Loop instability** into a high-Q winding — the only route by which inductance matters, and the cure is damping, not rewinding | scope LDC differentially |
+| 5 | **Shared return between the two drivers** — the output is not isolated, so two loops fight through a common conductor. Matches the word "override" | continuity between the drivers' terminals |
+| 6 | Short to the chamber | DMM coil to chamber ground |
 
-H1 and H2 are not mutually exclusive, and both may need fixing.
+Candidate 1 is the leading suspect and **one DMM reading settles it.** Which brings us to:
 
-### Planned fixes, cheapest first
+### ⚠️ Still unmeasured after two bench sessions
 
-1. **2200 µF + 0.1 µF across the V+ rail** at the J1 terminal (a capacitor on the **supply**,
-   never across the coil)
-2. **Replace the wall adapter** with a bench supply, 12–18 V, ≥5 A, linear preferred
-3. **Raise V+ to 18 V** for the rectangular coil — the LD10CHA's 50 W budget absorbs this easily
-4. **Reinstall the clamp** with the TVS matched to the final V+
-
-Full procedure: **[Bench Plan](bench-plan.md)**.
-
-### Separate concern — the coil is thermally overloaded
-
-At 2.5 A through ≈4.8 Ω the rectangular coil dissipates **≈30 W**, and 22 AWG at 2.5 A is
-**7.7 A/mm²** — roughly twice what an uncooled winding should carry. Raising V+ lets the
-driver keep up but does nothing for this. The real fix is **more turns at lower current**
-(same ampere-turns; P = I²R, so halving the current quarters the heat) or thicker wire.
-
-There is also a positive feedback path: coil heats → R rises at 0.39 %/K → more voltage
-needed → closer to saturation, while P = I²R keeps climbing. Only cooling stabilises it.
+**No coil R or L has ever been measured.** Every number in §2 is geometry and wire gauge.
+Step 2 of the bench plan exists to fix this and has still not been run. Both open problems
+above, and the choice of V+, and the TVS selection, all depend on it.
 
 ---
 
@@ -205,6 +240,9 @@ Mistakes found and fixed. Recorded so nobody acts on the superseded numbers.
 | 2026-12-22 | L = 0.38 mH | **≈3.8 / 5.8 mH** | Ramp times scale with L: the designed 96 µs becomes ≈0.9–1.5 ms |
 | earlier | Compared method A at 8 V vs B at 12 V | Compared at a common rail | At equal V+ both give identical peak LDC and identical total heat. The series resistor's apparent advantage was an artifact |
 | earlier | Claimed 1.5KE6.8A leakage disqualified it | Retracted | D1 blocks in steady state, so there is no leakage at all. The real reason to prefer the 10 V part is its higher standoff |
+| 2026-12-26 | 11 Hz distortion cause **unknown**, three live hypotheses | **H2 — supply sag, confirmed** | Bench supplies fixed it. H1 is still open as the explanation for §5 Open 2; H3 is untested |
+| 2026-12-26 | Bench note: the undrivable coil has "inductance too high" | **Inductance cannot cause loss of DC control** | At DC an inductor is a short; even 1 H settles in 100 ms at 10 V. Chasing it means rewinding a coil that is probably fine. See [analysis/undrivable-coil.md](analysis/undrivable-coil.md) |
+| 2026-12-26 | 58 kHz on I MON read as ≈368 mA of current ripple | **Not current at all** | The coil is 1.38 kΩ at 58 kHz; the physical ceiling from a 12 V rail is 8.7 mA. SET MON, which carries no current, shows it larger still. See [analysis/monitor-noise.md](analysis/monitor-noise.md) |
 
 > ⚠️ **Documents not yet updated for the LD10CHA correction:** `design-summary.md`,
 > `final-design.md`, `order-list.md`, `alternatives/series-resistor.md`,
@@ -223,8 +261,11 @@ Mistakes found and fixed. Recorded so nobody acts on the superseded numbers.
 - **The datasheet is silent on inductive loads**, minimum load resistance, and loop
   compensation. If H3 survives the bench plan, this becomes a support question.
 - **No coil has been measured.** Every R and L in §2 is an estimate.
-- **The waveform diagnosis rests on one low-resolution screenshot** at 100 ms/div, where a
-  full cycle occupies less than one division.
+- **Where the 58 kHz comes from.** It is one clock shared by the whole bench; which box
+  generates it has not been identified.
+- **Whether 58 kHz is the true rate or an alias.** Every record so far is the scope's
+  screen export, decimated to 5 MS/s. One full-memory single-shot capture at 200–500 ns/div
+  would settle it, and would also give the spike's rise time and ring frequency.
 - **Eddy currents are not modelled.** In a metal vacuum chamber the *field* may decay far
   more slowly than the current, which could make the ramp-speed work moot. If the experiment
   cares about field decay, measure that directly.

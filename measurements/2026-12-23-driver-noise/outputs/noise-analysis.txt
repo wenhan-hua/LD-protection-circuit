@@ -1,0 +1,62 @@
+==========================================================================
+1. SPIKE TIMING  --  glass-cell axis shim, I MON (the cleanest trace)
+==========================================================================
+   record: 1200 points, dt = 200 ns, window = 239.8 us, fs = 5.00 MS/s
+   baseline 300.7 mV  ->  I = 1.203 A at 4 A/V
+   14 spikes found above 335.9 mV
+   intervals (us): [17.2, 17.2, 16.6, 17.0, 16.8, 17.4, 16.4, 16.8, 17.0, 16.8, 17.2, 16.8, 16.4]
+   mean interval 16.89 us  (sd 0.30 us, 1.8 %)  ->  59.20 kHz
+   spike height above baseline: 53.4 mV mean, 55.3 mV max
+   peak-to-peak over the whole record: 72.0 mV
+
+   -> a 59.2 kHz clock with 1.8 % period jitter. Nothing in a linear current
+      regulator runs at a fixed kHz-scale rate; a switch-mode converter does.
+
+   averaged spike shape, mV relative to baseline, one sample = 200 ns:
+   [7.4, 6.2, 5.4, 3.6, 3.4, 4.5, 2.8, 2.8, 5.4, 3.4, -0.9, 19.6, 53.4, -0.9, -2.9, 17.9, 26.5, 6.8, 14.5, 1.9, 9.6, -2.9, 0.8, -3.8, -2.1, -12.1, -9.5, -9.5, -10.6, -12.6, -11.8, -10.9, -9.8, -11.2, -11.8, -11.2, -9.8, -10.4, -10.1, -9.2, -7.2, -9.8, -8.4, -9.2, -7.8, -8.7, -6.4, -6.7, -6.1, -6.1, -5.5, -5.8, -2.9, -4.4, -3.2, -4.7, -1.5, -2.4, -1.5, -1.5]
+   rise occupies <= 0.4 us, then an undershoot of -12.6 mV that recovers over ~10 us.
+   That is the signature of a switching edge coupled through a capacitance, not of a
+   control loop hunting (which would ring symmetrically about the setpoint).
+
+==========================================================================
+2. ONE SOURCE OR MANY?  --  burst-repetition rate of every trace
+==========================================================================
+   trace                        rate       autocorr  pk-pk      apparent I
+   --------------------------------------------------------------------
+   I MON, glass-cell axis shim    58.82 kHz  r=+0.89    72.0 mV      288 mA pp
+   I MON, 3D MOT top coil         58.14 kHz  r=+0.86    44.0 mV      176 mA pp
+   SET MON, bottom                57.47 kHz  r=+0.86    92.0 mV      368 mA pp
+   I MON, bottom                  57.47 kHz  r=+0.86    40.0 mV      160 mA pp
+   SET MON, top                   57.47 kHz  r=+0.86    92.0 mV      368 mA pp
+   I MON, top                     57.47 kHz  r=+0.85    32.0 mV      128 mA pp
+
+   spread across all 6 traces: 57.47 to 58.82 kHz, mean 57.81 kHz (sd 0.52 kHz, 0.9 %)
+
+   -> Three different coils, two different drivers, SET MON and I MON alike, all
+      locked to the same 58 kHz within 0.9 %. A per-coil resonance would move with
+      the load; a per-driver loop oscillation would move with the driver. Neither does.
+      The clock is upstream of both -- it is being injected, not generated.
+
+==========================================================================
+3. IS IT REAL COIL CURRENT?  --  the inductive ceiling
+==========================================================================
+   A coil cannot pass current ripple larger than dV / (2 pi f L), and the largest dV
+   anywhere in this circuit is the whole supply rail, V+ = 12 V.
+
+   coil                               |2 pi f L| i_pp ceiling       on I MON
+   ------------------------------------------------------------------------
+   rectangular 3D MOT, L = 3.8 mH         1380 oh       8.7 mA        2.17 mV
+   oval, L = 5.8 mH                       2107 oh       5.7 mA        1.42 mV
+
+   worst monitor excursion seen: 92.0 mV  ->  368 mA apparent
+   physical ceiling at 58 kHz into 3.8 mH: 8.7 mA
+   ratio: the monitors claim 42x more ripple than the coil can physically carry.
+
+   And the decisive one: SET MON carries the same disturbance as I MON. SET MON is a
+   buffered copy of the internal setpoint -- it is not in the output current path at
+   all. Current noise cannot appear there. The externally measured command (CH3 of
+   screenshot 08) is flat. So the disturbance enters BETWEEN the command input and
+   the monitor buffers: inside the driver, on its ground, or on the measurement.
+
+   -> The magnetic field is quiet to within ~9 mA. The noise is a measurement and
+      grounding problem on the monitor pins, not a field-stability problem.

@@ -1,0 +1,165 @@
+# The 58 kHz noise on SET MON and I MON
+
+Measured 2026-12-23. Data, script and figures:
+[measurements/2026-12-23-driver-noise/](../../measurements/2026-12-23-driver-noise/).
+
+---
+
+## The finding in one paragraph
+
+Every monitor pin on both LD10CHAs carries a spike train at **57.5–58.8 kHz**, phase-stable
+to 0.9 % across three different coils and two different drivers, with harmonics out past
+300 kHz. It reads as up to **368 mA peak-to-peak** of apparent current. It is **not coil
+current**: at 58 kHz the coil is a 1.4 kΩ inductive impedance, so the physical ceiling on
+current ripple from a 12 V rail is **8.7 mA**. The disturbance is being injected onto the
+driver's internal reference, its ground, or the measurement itself — most likely from a
+switch-mode converter that everything on the bench shares.
+
+---
+
+## Why it cannot be real current — three independent arguments
+
+### (a) The coil is a 1.4 kΩ low-pass at 58 kHz
+
+A current source cannot push ripple through an inductor faster than the available voltage
+allows. The bound is hard, because the largest voltage *anywhere* in the circuit is the
+supply rail:
+
+> i_pp ≤ ΔV / (2π f L) = 12 V / (2π × 58 kHz × 3.8 mH) = **8.7 mA** → **2.2 mV** on I MON
+
+| Coil | L | \|2πfL\| at 58 kHz | i_pp ceiling | On I MON |
+|---|---|---|---|---|
+| Rectangular 3D MOT | 3.8 mH | 1.38 kΩ | 8.7 mA | 2.2 mV |
+| Oval | 5.8 mH | 2.11 kΩ | 5.7 mA | 1.4 mV |
+
+Observed: 32–92 mV, i.e. 128–368 mA. **Up to 42× the physical ceiling.** And that ceiling
+is generous — it assumes the driver's linear pass element could slam the full rail across
+the coil at 58 kHz, which it cannot.
+
+### (b) SET MON carries it too, and harder
+
+This is the one that settles it, and the bench note had already spotted it.
+
+**I SET MON is a buffered copy of the internal setpoint.** It is not in the output current
+path. Nothing the load does can appear on it. Yet SET MON shows **92 mV pk-pk** against
+I MON's 32–40 mV on the same capture — the disturbance is *larger* on the channel that
+cannot carry current noise at all.
+
+### (c) The command itself is clean
+
+Screenshot `08-exptctrl-direct-ch3.png` probes the experiment-control output directly:
+dead flat at 620 mV, 200 mV/div. If the setpoint really were moving by 368 mA (= 184 mV on
+MOD INPUT at 2 A/V), that would be most of a division. It isn't there.
+
+So the injection point is **between the MOD INPUT connector and the monitor output
+buffers** — inside the driver, on its ground reference, or in the scope measurement.
+
+---
+
+## Why a switch-mode converter, and not a loop oscillation
+
+| Evidence | Switching converter | LD10CHA loop oscillation |
+|---|---|---|
+| Rate identical across 3 loads and 2 drivers (0.9 %) | ✅ one external clock | ❌ would track L and the driver |
+| Fixed 58 kHz with 1.8 % jitter | ✅ typical free-running converter | ❌ loop frequency is set by L and the compensation |
+| <0.4 µs edge then a linear sawtooth recovery | ✅ switch transition + ramp | ❌ would ring ~symmetrically about the setpoint |
+| Appears on SET MON | ✅ common reference / ground | ❌ loop noise is in the current path only |
+| Harmonic comb to >300 kHz | ✅ a rectangular switching waveform | ❌ oscillation gives one line and low-order harmonics |
+
+The LDxCHA output stage is **linear** — there is no 58 kHz anything inside it by design.
+58 kHz is squarely in the range of small flyback and buck converters.
+
+**Candidate sources, in rough order of likelihood:**
+
+1. The **experiment-control box's own supply** (its DAC rails) — the noise appears when
+   expt ctrl is turned on. Note the confound in the next section before trusting this.
+2. The **bench supply's own switching pre-regulator**. "Bench supply" is not the same as
+   "linear". Check the model.
+3. The **+5 V control supply** feeding the LD10CHAs.
+4. A **laser or TEC controller** sharing the rack and the ground.
+5. The **scope's own supply**, coupling through probe ground.
+
+---
+
+## ⚠️ The confound in the on/off comparison
+
+"Expt ctrl off" also means **zero current**. So the comparison that produced the result
+changes two things at once: whether the expt-ctrl box is active *and* whether the driver is
+conducting. It cannot distinguish "the box is the source" from "the noise only shows up
+when current flows".
+
+**Break the confound first.** Command the *same* 1.2 A without the expt-ctrl box — ground
+MOD INPUT (or fit JP1) and use the driver's own SET trimpot, or feed MOD INPUT from a
+battery and a potentiometer.
+
+- Noise **persists** → the source is the driver, its supply, or the measurement.
+- Noise **vanishes** → the expt-ctrl box is the source, confirmed.
+
+This is a 5-minute test and everything below depends on which way it goes.
+
+---
+
+## Diagnostic sequence
+
+**D1 — Is it even in the circuit?** Short the probe tip to its own ground clip at the
+monitor connector, leaving everything powered. If 58 kHz is still on the screen, you are
+measuring a **ground loop**, and part of what you have been calling driver noise is the
+measurement. Do this before anything else; it costs nothing.
+
+**D2 — Break the confound.** As above: same current, no expt-ctrl box.
+
+**D3 — Find the clock.** With a scope on any monitor pin, switch off one piece of
+equipment at a time (expt ctrl, each bench supply, TEC/laser controllers, nearby SMPS wall
+warts) and watch for 58 kHz to disappear. Also scope V+ AC-coupled at the J1 terminal at
+20 mV/div — if the 58 kHz is on the rail, it is conducted and the culprit is the supply.
+
+**D4 — Separate conducted from radiated.** Loop the probe lead into a small coil near,
+but not touching, the driver and the cabling. If you pick up 58 kHz through the air, the
+cure is layout and shielding, not filtering.
+
+**D5 — Measure one spike properly.** 200–500 ns/div, single shot, full memory. Record the
+edge rise time and the ring frequency. The ring frequency identifies *which* loop is
+resonating; the rise time tells you how much bandwidth the cure needs. This capture is
+also the only way to check that 58 kHz is not an alias of something much faster — the
+existing records are screen-decimated to 5 MS/s.
+
+---
+
+## Fixes, cheapest first
+
+Do not start here. **D1 and D2 come first** — half of these are pointless if the 58 kHz is
+a ground loop in the probe.
+
+| | Fix | Addresses |
+|---|---|---|
+| 1 | **Single-point ground.** One star ground for driver, supply, expt ctrl and scope. Lift every redundant return | ground loops (D1) |
+| 2 | **Measure the monitors differentially** — differential probe, or CH1 − CH2 with two matched probes, or a battery-powered scope | common-mode; also safer, since the bench plan already forbids single-ended probing of LDC |
+| 3 | **Twisted pair + shield** for MOD INPUT and the monitor leads, shield grounded at the driver end only | radiated and common-mode pickup |
+| 4 | **RC on the monitor outputs for logging only** — 1 kΩ + 100 nF gives f₋₃dB ≈ 1.6 kHz, 30 dB down at 58 kHz. Harmless if you only ever read these DC, and it does **not** touch the control loop | monitor readability |
+| 5 | **Replace the offending converter** with a linear supply once D3 names it | the source itself |
+| 6 | **Common-mode choke** on the supply leads into the driver | conducted noise |
+| 7 | **Ferrite + 100 nF at MOD INPUT** — only if D2 shows the command path is carrying it | conducted noise on the command |
+
+**Never put a capacitor across the coil.** It forms an LC tank with the winding, presents a
+high impedance to the current source at resonance, and can push the loop into oscillation.
+Filter the supply, the command and the monitor *readout* — never the load.
+
+---
+
+## How much does this actually matter?
+
+Possibly not at all, and that is worth settling before spending a week on it.
+
+The field cannot be rippling by more than ~9 mA out of 1.2 A, i.e. **< 0.8 %**, and in a
+metal vacuum chamber eddy currents attenuate 58 kHz by orders of magnitude on top of that.
+The real cost of the noise is that it **makes the monitors unreadable** — you cannot
+measure drift, overshoot or a slow ramp through 368 mA of apparent hash, and the bench plan
+needs exactly those measurements.
+
+So the priority is: **make the monitors trustworthy enough to finish the bench plan.** That
+is fixes 1–4. Hunting the converter (fix 5) only matters if the atoms care, which they
+probably do not.
+
+> If field stability at the 10⁻³ level does matter, measure the **field**, with a pickup
+> coil or a magnetometer at the cell. Never infer it from I MON — as this page shows,
+> I MON is reporting something that is not current.
