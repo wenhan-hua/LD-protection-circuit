@@ -60,3 +60,35 @@
 
    -> The magnetic field is quiet to within ~9 mA. The noise is a measurement and
       grounding problem on the monitor pins, not a field-stability problem.
+
+==========================================================================
+4. ONE EVENT, OR FOUR?  --  coincidence across the monitor pins
+==========================================================================
+   The 4-channel capture has SET MON and I MON of BOTH drivers at once. If the
+   disturbance is injected through something they share, every pin sees the SAME
+   event at the SAME instant. If each pin were independently noisy, it would not.
+
+   Cross-correlating the envelopes (robust to the screen decimation, which scatters
+   sub-microsecond spikes across sample phases and destroys raw correlation):
+
+                                       r at lag 0  best lag
+   --------------------------------------------------------
+   SET MON bottom    I MON bottom         +0.932   -0.20 us
+   SET MON bottom    SET MON top          +0.968    0.00 us
+   SET MON bottom    I MON top            +0.948    0.00 us
+   I MON bottom      SET MON top          +0.936    0.20 us
+   I MON bottom      I MON top            +0.923    0.20 us
+   SET MON top       I MON top            +0.951    0.00 us
+
+   all 6 pairs: r = 0.92 to 0.97, every one peaking at lag 0 (within one 200 ns sample)
+
+   -> It is ONE event, simultaneous on all four pins, across TWO DIFFERENT DRIVERS.
+      Two independent signal paths cannot pick up the same disturbance at the same
+      frequency, the same phase and the same instant. It enters through what they
+      share: the ground reference, the supply rails, and the measurement itself.
+
+   Fixed amplitude ratio, same on both drivers:
+      bottom  SET MON / I MON = 2.3x pk-pk, 2.0x rms
+      top     SET MON / I MON = 2.9x pk-pk, 2.1x rms
+   A fixed ratio, reproduced on an independent driver, is a difference in how the two
+   buffers couple to one common disturbance -- not two independent noise sources.

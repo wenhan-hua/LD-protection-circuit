@@ -77,8 +77,10 @@ signal. The 58 kHz result sits far below Nyquist and is unaffected.
 
 ## Analysis
 
-[`notion-writeup.md`](notion-writeup.md) is this analysis rewritten for the lab notebook —
-paste it into the Notion page and attach the three figures from `figures/`.
+Two write-ups are formatted for pasting into the Notion page:
+[`notion-writeup.md`](notion-writeup.md) (the session analysis — attach the three figures
+from `figures/`) and [`notion-update-setmon.md`](notion-update-setmon.md) (why SET MON is as
+noisy as I MON).
 
 Reproduce with:
 
@@ -123,7 +125,32 @@ The spectra show the matching harmonic comb — 58, 117, 175, 233, 292 kHz. The 
 respond most strongly at the 3rd harmonic (≈165 kHz) rather than the fundamental; same
 clock, different ringing response.
 
-### 3. It is not coil current
+### 3. One event on all four pins, not four noise sources
+
+SET MON and I MON have independent signal paths — SET MON follows only the SET trimpot and
+MOD INPUT, I MON follows only the sense resistor — and both inputs measured clean. So how
+can both be noisy? Cross-correlating the envelopes of the 4-channel capture:
+
+| Pair | r at lag 0 |
+|---|---|
+| SET MON ↔ I MON, same driver | 0.93 / 0.95 |
+| SET MON ↔ SET MON, **different drivers** | 0.97 |
+| I MON ↔ I MON, **different drivers** | 0.92 |
+
+**All six pairs r = 0.92–0.97, every one peaking at zero lag** (within one 200 ns sample).
+One event, simultaneous on all four pins, across two separate drivers. Two independent
+signal paths in two independent boxes cannot do that — so the disturbance enters through
+what they share: the ground reference, the supply rails, and the measurement.
+
+The amplitude ratio SET MON / I MON is **2.0× rms on the bottom driver and 2.1× on the
+top** — the same fixed ratio reproduced on an independent driver. One disturbance, two
+coupling factors; not two noise sources.
+
+The board photos in [`data/photos/`](data/photos/) agree: **no inductor or transformer
+anywhere on the LD10CHA**, so the linear driver has no 58 kHz of its own, and the board runs
+bare on standoffs with the monitors on screw terminals and unshielded flying leads.
+
+### 4. It is not coil current
 
 At 58 kHz a 3.8 mH coil is **1.38 kΩ**. The largest voltage anywhere in the circuit is the
 whole 12 V rail, so the coil current cannot ripple by more than
@@ -143,7 +170,7 @@ buffers.
 monitor pins, not a field-stability problem.** Fix list in
 [docs/analysis/monitor-noise.md](../../docs/analysis/monitor-noise.md).
 
-### 4. The coil that cannot be driven
+### 5. The coil that cannot be driven
 
 Inductance is the wrong suspect — see
 **[docs/analysis/undrivable-coil.md](../../docs/analysis/undrivable-coil.md)**. At DC an

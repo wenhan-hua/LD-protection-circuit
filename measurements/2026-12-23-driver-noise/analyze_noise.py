@@ -214,6 +214,59 @@ say("   -> The magnetic field is quiet to within ~%.0f mA. The noise is a measur
     % (i_ceil * 1e3))
 say("      grounding problem on the monitor pins, not a field-stability problem.")
 
+# ======================================== 4. is it ONE event on all four pins?
+say()
+say("=" * 74)
+say("4. ONE EVENT, OR FOUR?  --  coincidence across the monitor pins")
+say("=" * 74)
+say("   The 4-channel capture has SET MON and I MON of BOTH drivers at once. If the")
+say("   disturbance is injected through something they share, every pin sees the SAME")
+say("   event at the SAME instant. If each pin were independently noisy, it would not.")
+say()
+say("   Cross-correlating the envelopes (robust to the screen decimation, which scatters")
+say("   sub-microsecond spikes across sample phases and destroys raw correlation):")
+say()
+
+pair = "3dmot_bottom_CH2_top_CH4.csv"
+pair_ch = [("CH1", "SET MON bottom"), ("CH2", "I MON bottom"),
+           ("CH3", "SET MON top"), ("CH4", "I MON top")]
+envs = {}
+for ch, label in pair_ch:
+    tt, vv = load(pair, ch)
+    envs[ch] = envelope(vv)
+dtp = float(np.median(np.diff(load(pair, "CH1")[0])))
+
+say("   %-17s %-17s %9s %9s" % ("", "", "r at lag 0", "best lag"))
+say("   " + "-" * 56)
+rs = []
+for i in range(len(pair_ch)):
+    for j in range(i + 1, len(pair_ch)):
+        a, b = envs[pair_ch[i][0]], envs[pair_ch[j][0]]
+        n = len(a)
+        c = np.correlate(a, b, "full") / (np.std(a) * np.std(b) * n)
+        lag = (int(np.argmax(c)) - (n - 1)) * dtp
+        r0 = float(np.corrcoef(a, b)[0, 1])
+        rs.append(r0)
+        say("   %-17s %-17s %+9.3f %7.2f us" % (pair_ch[i][1], pair_ch[j][1], r0, lag * 1e6))
+
+say()
+say("   all %d pairs: r = %.2f to %.2f, every one peaking at lag 0 (within one %.0f ns sample)"
+    % (len(rs), min(rs), max(rs), dtp * 1e9))
+say()
+say("   -> It is ONE event, simultaneous on all four pins, across TWO DIFFERENT DRIVERS.")
+say("      Two independent signal paths cannot pick up the same disturbance at the same")
+say("      frequency, the same phase and the same instant. It enters through what they")
+say("      share: the ground reference, the supply rails, and the measurement itself.")
+say()
+say("   Fixed amplitude ratio, same on both drivers:")
+for sch, ich, lab in (("CH1", "CH2", "bottom"), ("CH3", "CH4", "top")):
+    vs = load(pair, sch)[1]
+    vi = load(pair, ich)[1]
+    say("      %-7s SET MON / I MON = %.1fx pk-pk, %.1fx rms"
+        % (lab, (vs.max() - vs.min()) / (vi.max() - vi.min()), vs.std() / vi.std()))
+say("   A fixed ratio, reproduced on an independent driver, is a difference in how the two")
+say("   buffers couple to one common disturbance -- not two independent noise sources.")
+
 # ----------------------------------------------------------------- figures
 plt.rcParams.update({"figure.dpi": 130, "font.size": 9})
 

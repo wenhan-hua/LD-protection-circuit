@@ -36,7 +36,7 @@ Observed: 32–92 mV, i.e. 128–368 mA. **Up to 42× the physical ceiling.** An
 is generous — it assumes the driver's linear pass element could slam the full rail across
 the coil at 58 kHz, which it cannot.
 
-### (b) SET MON carries it too, and harder
+### (b) SET MON carries it too, and harder — the same event, at the same instant
 
 This is the one that settles it, and the bench note had already spotted it.
 
@@ -44,6 +44,23 @@ This is the one that settles it, and the bench note had already spotted it.
 path. Nothing the load does can appear on it. Yet SET MON shows **92 mV pk-pk** against
 I MON's 32–40 mV on the same capture — the disturbance is *larger* on the channel that
 cannot carry current noise at all.
+
+And it is demonstrably **the same event**. Cross-correlating the envelopes of the 4-channel
+capture gives **r = 0.92–0.97 for all six channel pairs, every one peaking at zero lag**
+(within one 200 ns sample) — including SET MON against SET MON on *two different drivers*
+(r = 0.97). Two independent signal paths in two independent boxes cannot pick up the same
+disturbance at the same frequency, the same phase and the same instant. The noise is not in
+either signal path; it enters through the three things the paths share: the **ground
+reference** the monitor buffers sit on, the **supply rails**, and the **measurement**.
+
+The amplitude ratio SET MON / I MON is **2.0× rms on the bottom driver and 2.1× on the
+top** — the same fixed ratio on an independent driver. That is one disturbance seen through
+two coupling factors, not two noise sources.
+
+What "noisy SET MON" therefore means: the monitor outputs are referenced to the driver's
+**signal ground**, the scope references them to **earth**, and we are plotting the difference
+between the two. Which is also why probing expt ctrl directly looked clean — a different
+node with a different ground path, where probe ground and source ground sit together.
 
 ### (c) The command itself is clean
 
@@ -66,7 +83,12 @@ buffers** — inside the driver, on its ground reference, or in the scope measur
 | Appears on SET MON | ✅ common reference / ground | ❌ loop noise is in the current path only |
 | Harmonic comb to >300 kHz | ✅ a rectangular switching waveform | ❌ oscillation gives one line and low-order harmonics |
 
-The LDxCHA output stage is **linear** — there is no 58 kHz anything inside it by design.
+The LDxCHA output stage is **linear** — there is no 58 kHz anything inside it by design, and
+the board photos in
+[measurements/…/data/photos/](../../measurements/2026-12-23-driver-noise/data/photos/)
+confirm it: **no inductor or transformer anywhere on the board.** They also show it running
+bare on standoffs with no enclosure, monitors on screw terminals with unshielded flying
+leads — nothing between the noise and the measurement.
 58 kHz is squarely in the range of small flyback and buck converters.
 
 **Candidate sources, in rough order of likelihood:**
