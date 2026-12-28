@@ -22,6 +22,15 @@ Measured 2026-12-23. Data, script and figures:
 > Full write-up and caveats (2.0 mV quantisation, possible aliasing, scope confound):
 > **[measurements/2026-12-28-grounding-fix/](../../measurements/2026-12-28-grounding-fix/)**.
 >
+> **Confirmed on all four coils, 2026-12-28.** The final characterisation drove 3D MOT top,
+> 3D MOT bottom, the along-cell shim and the small bias coil simultaneously on four drivers
+> and two scopes. Every one of the eight traces reads **0.3–1.1× the floor at 57.5 kHz**.
+> The line is gone across the whole system, not just on the one unit that was fixed first.
+> See **[measurements/2026-12-28-final-characterization/](../../measurements/2026-12-28-final-characterization/)**,
+> which also finds the one thing that *is* still wrong: a **346 kHz limit cycle on
+> LD5CHA 2**, confined to that single driver, with the opposite SET/I signature to the
+> ground loop described here (I MON 9× larger than SET MON, not the reverse).
+>
 > *The analysis below is kept as written on 2026-12-23. Its reasoning about where the loop
 > was turned out to be right; its ranking of candidate sources did not.*
 

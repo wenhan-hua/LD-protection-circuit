@@ -1,5 +1,26 @@
 # The coil the driver cannot control
 
+> ## ✅ RESOLVED 2026-12-28 — it was the winding, not the inductance
+>
+> The cause was **scratched enamel on the magnet wire**, shorting turns. Re-wrapping the
+> wire with 3M tape restored control. On 2026-12-28 the coil ran normally at 598 mA
+> alongside the other three — see
+> [measurements/2026-12-28-final-characterization/](../../measurements/2026-12-28-final-characterization/).
+>
+> **The analysis below was right about where to look.** It argued that inductance cannot
+> stop a current source holding a steady current, that swapping drivers ruling the driver
+> out put the cause in the load or the wiring, and that the fix was a continuity check
+> rather than a rewind. That is what it turned out to be. The specific mechanism — damaged
+> insulation between turns — is a case the candidate list below did not name explicitly;
+> it sits between "open winding" and "a shared return", and a turn-to-turn short is worth
+> adding to that list for next time.
+>
+> ⚠️ Note the driver now on this coil, **LD5CHA 2**, has a separate and still-open fault:
+> a 346 kHz loop oscillation at 320× its noise floor. That is a driver problem, not a coil
+> problem, and it appeared only after the winding was repaired and the coil could be driven
+> at all.
+
+
 Observed 2026-12-23 on the **small bias coil** (identified on the bench as the
 rectangular-geometry winding). Connect it and the LD10CHA has no authority over the
 current — the output does not follow the command. **Swapping to a different LD10CHA does
