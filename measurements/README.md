@@ -10,7 +10,7 @@ corrections.
 | Session | What it established |
 |---|---|
 | [2026-12-23-driver-noise/](2026-12-23-driver-noise/) | The 11 Hz distortion was the **wall adapter** — fixed by bench supplies. Found instead a **58 kHz spike train on every monitor pin** (not coil current: 42× the physical ceiling) and **one coil the driver cannot control at all** |
-| [2026-12-28-grounding-fix/](2026-12-28-grounding-fix/) | Earth bonded to **J1:4 only**, then a **clean 5 V** on top, against an unchanged control: **7.0× quieter on I MON**, 3.8× overall, SET↔I MON correlation +0.24 → +0.02. **Grounding did 5.5× of it, the clean supply 1.3×.** Confounded by a different scope on the control; the intended SET/I swap control did not take effect |
+| [2026-12-28-grounding-fix/](2026-12-28-grounding-fix/) | **The 58 kHz spike train is gone** — killed by bonding earth to **J1:4 only**, and already absent with the adapter still fitted, so it was the grounding and not the supply. SET MON 92 → 14 mV pk-pk. A clean 5 V adds 2× on SET MON but **nothing** on I MON, which is now dominated by a separate ~100–160 kHz line that predates both fixes |
 
 ## Conventions
 

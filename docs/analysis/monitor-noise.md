@@ -3,6 +3,28 @@
 Measured 2026-12-23. Data, script and figures:
 [measurements/2026-12-23-driver-noise/](../../measurements/2026-12-23-driver-noise/).
 
+> ## ✅ RESOLVED 2026-12-28 — it was a ground loop
+>
+> Bonding protective earth to **J1:4 only** (the GND next to V+, the sole pin the datasheet
+> allows to carry current) **removes the 58 kHz entirely**. At the same 20 µs/div timebase
+> that found it, the amplitude at 57.5 kHz drops from **4.2× the broadband floor to
+> 0.6–1.0×** — no line left — and SET MON falls from **92 mV to 14 mV pk-pk**.
+>
+> **It was the grounding, not the supply.** The 58 kHz is already gone on the unit that
+> still has the switching wall adapter fitted, which rules out the converter-hunt that
+> section 5 below sets up.
+>
+> What is left is a **different, faster line on I MON only** (~100 kHz on one unit, ~156 kHz
+> on the other, 46× above its floor) that **predates both fixes** — 2026-12-23's I MON
+> already showed it at 166.7 kHz, buried under the 58 kHz. It is at a different frequency on
+> each unit, so it is not a shared external clock, and a clean 5 V supply does not touch it.
+>
+> Full write-up and caveats (2.0 mV quantisation, possible aliasing, scope confound):
+> **[measurements/2026-12-28-grounding-fix/](../../measurements/2026-12-28-grounding-fix/)**.
+>
+> *The analysis below is kept as written on 2026-12-23. Its reasoning about where the loop
+> was turned out to be right; its ranking of candidate sources did not.*
+
 ---
 
 ## The finding in one paragraph

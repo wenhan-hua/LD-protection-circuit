@@ -25,6 +25,54 @@ both below.
 A paste-ready version for the lab notebook:
 [notion-three-case-comparison.md](notion-three-case-comparison.md).
 
+---
+
+## The 20 µs/div captures — the 58 kHz is gone
+
+Everything above is at fs = 200 Hz and cannot see 58 kHz. A second pair of captures was
+taken at the **2026-12-23 timebase** (1200 pts, 200 ns, 239.8 µs, 5 MS/s), both units on
+the revised ground, one on the adapter and one on the clean 5 V. These *are* comparable to
+12/23.
+
+![58 kHz gone](figures/zoomed-58khz-gone.png)
+
+Source: [analyze_zoomed.py](analyze_zoomed.py) ·
+[outputs/zoomed-analysis.txt](outputs/zoomed-analysis.txt) ·
+paste-ready: [notion-zoomed-58khz.md](notion-zoomed-58khz.md)
+
+**Amplitude at 57.5 kHz ÷ each trace's own broadband floor** (a real line stands above 1.0):
+
+| trace | A @ 57.5 kHz | ÷ floor | |
+|---|---|---|---|
+| **12/23 SET MON** | **1.121 mV** | **4.2×** | **line present** |
+| adapter SET MON | 0.099 mV | 1.0× | **gone** |
+| adapter I MON | 0.091 mV | 0.8× | **gone** |
+| clean SET MON | 0.040 mV | 0.7× | **gone** |
+| clean I MON | 0.039 mV | 0.6× | **gone** |
+
+**It was the grounding, not the supply.** The 58 kHz is already absent on the unit that
+still has the adapter fitted.
+
+| | pk-pk | rms |
+|---|---|---|
+| SET MON | 92 → 26 → **14 mV** | 12.27 → 4.42 → **2.19 mV** (**5.6×**) |
+| I MON | 40 → 24 → **16 mV** | 6.26 → 4.35 → **4.48 mV** (1.4×) |
+
+**Adapter vs clean 5 V, ground held fixed:** SET MON improves 2.0× in rms; **I MON's rms
+does not improve at all** (4.35 → 4.48 mV). I MON is now dominated by a narrow line —
+**100 kHz** on the adapter unit, **~156 kHz** on the clean-5V unit, 46× above its floor —
+which SET MON does not carry. Different frequency per unit, so it is not a shared external
+clock like the 58 kHz was, and 12/23's I MON already showed it at 166.7 kHz: **it predates
+both fixes** and was buried under the 58 kHz. That is why a cleaner supply does nothing
+for it.
+
+> ⚠️ **Resolution.** These files quantise at **2.0 mV**. The clean-5V SET MON is **1.1 LSB
+> rms over 8 distinct levels** — bounded by the measurement, not measured. Read it as
+> **"≤ 2 mV"**. Re-capture at a smaller V/div.
+>
+> ⚠️ **Aliasing.** Screen record decimated from 250–500 MS/s, so >2.5 MHz folds down. The
+> "156 kHz" may be a fold-down of something faster. Confirm with deep memory.
+
 Source: [compare_drivers.py](compare_drivers.py) · [outputs/comparison.txt](outputs/comparison.txt)
 
 ---
