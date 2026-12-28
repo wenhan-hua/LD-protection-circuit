@@ -1,18 +1,29 @@
-# 2026-12-28 — does bonding PE at J1:4 only quieten the monitors?
+# 2026-12-28 — grounding fix, then a clean 5 V supply
 
 Source: Notion page
 [*12.23 -28.26 | LD driver tests continued*](https://judicious-cough-721.notion.site/12-23-28-26-LD-driver-tests-continued-43fe51947328802b8855cea6d14452c9),
 12.28.26 section. CSVs copied here because Notion attachment URLs are signed and expire.
 
-**The change.** LD10CHA 2 was rewired so protective earth touches circuit ground at exactly
-one point — **J1:4, the GND next to V+** — the only pin the datasheet designates for high
-current return. **LD10CHA 1 was left unchanged as the control.**
+**Two changes, measured one at a time.**
 
-**Headline:** LD10CHA 2 is **2.6× quieter overall**, and **5.5× quieter on I MON**. The
-common-mode signature is gone from it. But the experiment has a confound that has to be
-closed before the result can be trusted — see *Confounds*.
+| case | unit | PE (earth) bonded to | 5 V source |
+|---|---|---|---|
+| **1** | LD10CHA 1 | J5 GND *(original)* | wall adapter |
+| **2** | LD10CHA 2 | **J1:4 only** | wall adapter |
+| **3** | LD10CHA 2 | **J1:4 only** | **clean supply** |
 
-![comparison](figures/grounding-fix-comparison.png)
+J1:4 is the only pin the datasheet designates for high current return. LD10CHA 1 was left
+untouched as the control.
+
+**Headline:** **7.0× quieter on I MON**, 3.8× overall, and the common-mode signature is gone.
+**The grounding change did most of it** (5.5× on I MON); the clean 5 V added a further 1.4×.
+Two things stop this being closed: a scope confound, and a swap control that did not run —
+both below.
+
+![three-case comparison](figures/three-case-comparison.png)
+
+A paste-ready version for the lab notebook:
+[notion-three-case-comparison.md](notion-three-case-comparison.md).
 
 Source: [compare_drivers.py](compare_drivers.py) · [outputs/comparison.txt](outputs/comparison.txt)
 
@@ -27,13 +38,20 @@ zero.
 
 | | low state | high state | therefore |
 |---|---|---|---|
-| LD10CHA 1 CH1 | **−0.180 V** | +0.297 V | **SET MON** |
-| LD10CHA 1 CH2 | **+0.003 V** | +0.308 V | **I MON** (clamped) |
-| LD10CHA 2 CH3 | **−0.180 V** | +0.292 V | **SET MON** |
-| LD10CHA 2 CH4 | **+0.000 V** | +0.304 V | **I MON** (clamped) |
+| case 1 CH1 | **−0.180 V** | +0.297 V | **SET MON** |
+| case 1 CH2 | **+0.003 V** | +0.308 V | **I MON** (clamped) |
+| case 2 CH3 | **−0.180 V** | +0.292 V | **SET MON** |
+| case 2 CH4 | **+0.000 V** | +0.304 V | **I MON** (clamped) |
+| case 3 CH3 | **−0.181 V** | +0.290 V | **SET MON** |
+| case 3 CH4 | **+0.000 V** | +0.308 V | **I MON** (clamped) |
 
-LD10CHA 1 matches the note. **LD10CHA 2 is reversed in the note.** Everything below uses the
-mapping read off the data.
+Two corrections fall out of this:
+
+1. For case 2 the bench note gives CH3 = I MON, CH4 = SET MON. **It is reversed.**
+2. The note says SET MON and I MON were **swapped between case 2 and case 3**, and reads
+   "CH3 is still noisy" as evidence of a bad BNC cable. **CH3 is SET MON in both runs**, so
+   the swap never took effect and the observation reduces to "SET MON is still the noisier
+   signal". **Nothing here implicates a cable**, and the swap control still needs running.
 
 ## The numbers
 
@@ -52,13 +70,15 @@ Residual after removing the square wave (Savitzky–Golay, 41 pts).
 
 ## Reading
 
-**The common-mode term is gone from LD10CHA 2.** A disturbance on the shared ground node
-appears on every monitor at once, which drives the SET↔I correlation up. LD10CHA 1 still
-carries r = +0.24; LD10CHA 2 is r = +0.02, i.e. the two monitors no longer share a
-disturbance. That is the mechanism the fix was aimed at, and it is the result you want.
+**The grounding change did most of the work, and the clean 5 V is a real but secondary
+gain.** 5.47× against 1.28× on I MON.
 
-**What is left on LD10CHA 2 is on the command side, not the ground.** Note the ratio flip:
-on the control, I MON is the *worse* channel (0.76); on the fixed unit, SET MON is **2.4×
+**The common-mode term is gone and stays gone.** A disturbance on the shared ground node
+appears on every monitor at once, which drives the SET↔I correlation up. Case 1 carries
+r = +0.24; cases 2 and 3 are +0.02 and +0.09. That is the mechanism the fix was aimed at.
+
+**What is left is on the command side, not the ground.** Note the ratio flip: on the
+control, I MON is the *worse* channel (0.76); after the fix, SET MON is **2.4× then 2.1×
 worse** than I MON. SET MON is a buffered copy of the setpoint and carries no load current,
 so a residual that is larger there than on I MON points at the **MOD INPUT path**, not the
 return path. It is also self-consistent: the coil is a 1.4 kΩ low-pass at 58 kHz, so HF
@@ -66,26 +86,31 @@ pickup on the command genuinely moves the setpoint but is filtered out of the re
 SET MON sees it, I MON does not. JP1 had to be removed for external modulation, and the
 datasheet says that is the noisier configuration.
 
-**It is still broadband and still aliased.** 83–86 % of LD10CHA 2's residual power sits in
-50–100 Hz, peaking hard against Nyquist (99.6–100 Hz). That is fold-down from above 100 Hz.
-Mains (55–65 Hz) is 6.8–11.9 % — present, not dominant.
+**It is still broadband and still aliased.** ~83 % of the residual power sits in 50–100 Hz
+in every case, peaking hard against Nyquist (99–100 Hz). That is fold-down from above
+100 Hz. Mains (55–65 Hz) falls 15.0 % → 6.8 % → 5.7 % on I MON across the three cases.
 
 ## ⚠️ Confounds — do not call this closed yet
 
-1. **Different scopes.** LD10CHA 1 on `10.0.0.21`, LD10CHA 2 on `10.0.0.23`. The scope's
-   earth reference is *part of the proposed noise mechanism*, so driver-under-test is
-   confounded with instrument. **This is the one that matters.**
+1. **Different scopes.** Case 1 on `10.0.0.21`, cases 2 and 3 on `10.0.0.23`. The scope's
+   earth reference is *part of the proposed noise mechanism*, so unit-under-test is
+   confounded with instrument. **This is the one that matters** — but note it does *not*
+   touch the 2 → 3 step, which is same unit, same scope, same cabling.
 2. **Different coils**, as the bench note itself records.
 3. **One capture each**, no repeats, no error bars.
+4. **The SET/I swap control did not run** (see above), so the question it was meant to
+   answer — does the noise follow the signal or the channel? — is still open.
 4. **This record cannot see 58 kHz.** fs = 200 Hz, Nyquist 100 Hz; the 2026-12-23 spike
    train is 580× over Nyquist. Nothing here confirms or refutes it — only its aliased
    contribution to the scatter.
 
 ## Next
 
-1. **Swap the scopes between the two drivers and repeat.** 5 minutes. If LD10CHA 2 is still
+1. **Swap the scopes between the two units and repeat.** 5 minutes. If LD10CHA 2 is still
    quieter, the fix is real; if the advantage follows the scope, the scope was the
-   measurement. Nothing else should be concluded until this is done.
+   measurement.
+1b. **Actually run the SET/I MON swap** — move the two BNCs at the *driver* end and confirm
+   from the clamp signature that they really changed places before reading anything into it.
 2. **Re-capture both at the 2026-12-23 timebase** (20 µs/div, ≥5 MS/s) to find out whether
    58 kHz survives on the control and whether it is gone on the fixed unit.
 3. If 1 and 2 hold up, apply the same PE change to LD10CHA 1 and confirm it reproduces.
