@@ -77,10 +77,11 @@ signal. The 58 kHz result sits far below Nyquist and is unaffected.
 
 ## Analysis
 
-Two write-ups are formatted for pasting into the Notion page:
+Three write-ups are formatted for pasting into the Notion page:
 [`notion-writeup.md`](notion-writeup.md) (the session analysis — attach the three figures
-from `figures/`) and [`notion-update-setmon.md`](notion-update-setmon.md) (why SET MON is as
-noisy as I MON).
+from `figures/`), [`notion-update-setmon.md`](notion-update-setmon.md) (why SET MON is as
+noisy as I MON), and [`notion-update-bias-coil.md`](notion-update-bias-coil.md) (why the
+supply drops into CC when the bias coil touches LDA).
 
 Reproduce with:
 
