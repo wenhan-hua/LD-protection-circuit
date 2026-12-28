@@ -93,71 +93,95 @@ Three other coils on the same bench, through the same drivers, with the same gro
 So the explanation has to be something that **differs between coils**. That alone eliminates
 most of the candidate list:
 
-| Candidate | Differs between coils? |
-|---|---|
-| **Compliance saturation** | ✅ **it is a direct function of R_coil** |
-| **Clamp conducting** (if one is fitted) | ✅ threshold is I·R_coil — highest R trips first |
-| **Short to earthed metal** | ✅ depends where the winding physically sits |
-| Open / high-resistance connection | ✅ per-coil by definition |
-| Modulation bandwidth | ✅ a function of L_coil — **only if the test was modulated** |
-| Loop instability | ✅ a function of this winding's L and Q |
-| LIM trimpot below setpoint | ❌ per-driver, not per-coil |
-| ENABLE / LD STATUS / CDRH delay | ❌ |
-| The J5–J2 ground fault | ❌ |
+| Candidate | Differs between coils? | After the CC-mode evidence below |
+|---|---|---|
+| **Short to earthed metal** | ✅ depends where the winding physically sits | 🟢 **leading** |
+| **Shared return bus to another coil** | ✅ depends on the harness | 🟢 **leading** |
+| Shorted turns in the winding | ✅ per-coil by definition | 🟡 possible |
+| Compliance saturation | ✅ a direct function of R_coil | 🔴 **demoted — see below** |
+| Clamp conducting (if one is fitted) | ✅ threshold is I·R_coil, highest R first | 🔴 demoted with it |
+| Open / high-resistance connection | ✅ per-coil by definition | 🔴 contradicted by CC |
+| Modulation bandwidth | ✅ a function of L_coil | 🔴 cannot put a supply into CC |
+| Loop instability | ✅ a function of this winding's L and Q | 🔴 unlikely |
+| LIM trimpot below setpoint | ❌ per-driver, not per-coil | 🔴 out |
+| ENABLE / LD STATUS / CDRH delay | ❌ | 🔴 out |
+| The J5–J2 ground fault | ❌ | 🔴 out — a separate problem entirely |
 
-And of the survivors, the top three are all driven by the **same single number: the coil's
-resistance.** A *bias* or *shim* coil is built the opposite way from a MOT coil — many turns
-of thin wire for a small field at low current, instead of few turns of thick wire for a
-strong gradient at high current. Same ampere-turns, an order of magnitude more resistance.
+The whole-list reasoning above was written before the decisive observation arrived. It is
+kept because the *elimination* half of it still holds: anything that does not differ between
+coils cannot be the answer. But the ranking in the right-hand column comes from the next
+section, and it inverts the original order.
 
-> 500 turns × 0.3 m of 30 AWG ≈ 150 m ≈ **51 Ω**. At V+ = 12 V that is a hard ceiling of
-> **(12 − 2) / 51 = 0.196 A**, no matter what the setpoint says.
+### What actually happens, and it settles it — 2026-12-27
 
-**Which means the most likely answer is that nothing is broken.** The driver is in
-regulation, doing exactly what a current source does when it runs out of voltage. It is
-arithmetic, not a fault — and it is why a second LD10CHA behaves identically.
+Two facts from the bench, and the second one ends the investigation:
 
-### What the command actually was — resolved 2026-12-27
+1. **Every coil got the same command**: a −1 V → +1 V sweep on MOD INPUT. The bias coil was
+   not tested differently. *(An earlier revision of this document claimed the comparison was
+   uncontrolled. That was wrong and is withdrawn.)*
+2. **Connecting the coil to `LDA` alone is enough.** The instant it lands, the driver loses
+   authority and **the bench supply drops out of constant-voltage into constant-current
+   mode.**
 
-The bias coil was driven with a **−1 V → +1 V sweep on MOD INPUT**. At 2 A/V that is a
-**−2 A → +2 A** command, and it breaks the diagnosis open in two ways.
+> A supply in CC mode is not a subtle symptom. It means the load is demanding more current
+> than the limit allows. In normal operation the LDxCHA is the only thing metering current,
+> so the supply should sit comfortably in CV. CC means something is drawing current that the
+> driver is not metering.
 
-**First, the comparison was never controlled.** The coils that worked were given a *static*
-**+1 V** ("expt ctrl on (1V mod input)" in the session record). The bias coil was given a
-*bipolar sweep*. Before concluding anything about the winding, repeat the identical static
-+1 V test on it.
+**And `LDA` *is* `V+`.** Connecting the coil to `LDA` connects one end of the winding straight
+to the rail. For current to flow at all, the *other* end must have a path back to `GND` — and
+`LDC` is not providing it, because the driver has lost authority and, if `LDC` was not even
+connected yet, is not in the circuit at all. So:
 
-**Second, the LDxCHA is a unipolar current source and cannot execute the negative half.**
-`LDA` is `V+` and the pass element sits between `LDC` and `GND`, so current has exactly one
-direction available. The datasheet confirms it at the monitors: SET MON, I MON and P MON are
-all specified "**Range is 0 to 2.5 V**" — a negative setpoint has nowhere to go. Command
-below zero and the output sits at zero.
+```
+V+ ──┬── J1:3 ────────────────────────────── bench supply (+)
+     └── J1:2 LDA ──[ coil ]──▶ ??? ──▶ GND ── bench supply (−)
+                                 │
+                                 └── the pass element and the current sense
+                                     are nowhere in this loop
+```
 
-So the sweep hits a floor at one end and the compliance ceiling at the other, and **only the
-span between them does anything**. With headroom V+ − 2 = 10 V, the ceiling is
-I_max = 10 / R, reached at a modulation of I_max / 2 volts. The live window is therefore
-**I_max / 2 = 5 / R volts wide, independent of where the SET trimpot sits** (moving the
-trimpot slides the window, it does not widen it):
+**There is an unintended conductive path from the far end of this winding to ground.** That
+single fact explains every reported detail at once: it appears the instant the coil is
+connected, it is immune to swapping drivers, it affects only this coil, and it puts the supply
+into CC.
 
-| R_coil | I_max at V+ = 12 V | Live window | Fraction of the −1→+1 V sweep that does anything |
-|---|---|---|---|
-| **4.8 Ω** (working MOT coil) | 2.08 A | 1.04 V | **52 %** |
-| 12 Ω | 0.83 A | 0.42 V | 21 % |
-| 20 Ω | 0.50 A | 0.25 V | 13 % |
-| **51 Ω** (plausible bias coil) | 0.196 A | 0.098 V | **5 %** |
+Two candidates for what that path is, both external to the driver:
 
-A 51 Ω winding therefore responds over about **5 % of the sweep** and is flat across the other
-95 % — zero for the whole negative half, then a step, then pinned. Swept at any speed, that
-reads as a two-level square, not as a sweep. **"Completely uncontrollable" is the correct
-description of what you would see, with nothing wrong with the coil and nothing wrong with the
-driver.**
+- **A short to earthed metal** — the winding, or its lead, touching the vacuum chamber, a
+  mount, a shield or the enclosure. Circuit ground is bonded to the aluminium case, so ground
+  is physically right there. This is candidate 6 below.
+- **A shared return bus** — the far end tied to a common return that other coils or drivers
+  also use, which reaches ground through them. This is candidate 5 below.
 
-And it is coil-specific for exactly the right reason: the live window is 5/R volts, so the
-4.8 Ω MOT coil responds across half the sweep while a high-resistance bias coil responds
-across almost none.
+**This also contradicts the compliance-saturation story and demotes it.** That hypothesis
+required a *high* resistance, which would draw a *small* current; the supply going into CC
+requires a *low*-resistance path. The two cannot both be true, and CC mode is the harder
+evidence. Compliance saturation remains worth checking once R is known, but it is no longer
+the leading suspect.
 
-**Still unknown: the sweep rate.** If it was slow (seconds), inductance plays no part and the
-above is the whole story. If it was fast (kHz), slew limiting adds to it — see below.
+### Two numbers that are already on the bench
+
+**Read the supply's own display while it is in CC.** In current limit the supply holds I at
+the limit and drops V to whatever the load demands, so:
+
+> R_path = V_displayed / I_limit
+
+That is a direct measurement of the fault path, available right now, with no extra
+instrument. A few ohms means a hard short; tens of ohms means a leakage path.
+
+**Then, unpowered, with the coil disconnected from the driver entirely:**
+
+| Measure | Expect | If not |
+|---|---|---|
+| each coil lead → chamber / mount / enclosure | **open, >10 MΩ** | candidate 6, found |
+| lead → lead | the winding's R, tens of Ω for a bias coil | near 0 Ω = shorted turns |
+| each coil lead → the other coils' leads | **open** | candidate 5, found |
+
+⚠️ **Do not leave the supply sitting in CC while you investigate.** If the return path runs
+through the vacuum chamber or a mount, that is unmetered current flowing through the
+apparatus, bypassing every protection in this project.
+
 
 ### The one thing that decides between a dead coil and a bandwidth limit
 
@@ -336,10 +360,11 @@ Unpowered first, then powered. Nothing here needs a scope.
 
 | # | Do | Settles |
 |---|---|---|
-| 0 | **Repeat the test the working coils got: a static +1 V, no sweep.** If the current now follows the command, the fault was the test | the uncontrolled comparison |
-| 1 | **Look at the ENABLE LED**, or read `LD STATUS` (J2:5 vs J2:6): +5 V = enabled | 2b |
-| 2 | **DMM the coil**, terminal to terminal: R and continuity | 1, 3 |
-| 3 | **DMM each coil lead to chamber / mount / enclosure.** Expect **open, >10 MΩ** | **6** |
+| 0 | **While the supply is in CC, read its voltage display.** R_path = V / I_limit — a direct measurement of the fault path, no extra instrument needed. Then switch off | sizes the short |
+| 1 | **DMM each coil lead → chamber / mount / enclosure.** Expect **open, >10 MΩ** | **6 — do this first** |
+| 1b | **DMM each coil lead → every other coil's leads.** Expect **open** | **5** |
+| 2 | **DMM the coil**, lead to lead: R and continuity. Near 0 Ω = shorted turns | 3, shorted turns |
+| 3 | **Look at the ENABLE LED**, or read `LD STATUS` (J2:5 vs J2:6): +5 V = enabled | 2b |
 | 4 | **Compute I_max = (V+ − 2)/R** and compare with what you are commanding | **1** |
 | 5 | **Read I LIM MON × 4 A/V** and compare with the setpoint | 2 |
 | 6 | **Continuity between the two drivers' output terminals**, everything unplugged | 5 |
@@ -347,7 +372,7 @@ Unpowered first, then powered. Nothing here needs a scope.
 | 8 | **Command 0.1 A, DMM LDC to GND.** ≈ V+ − I·R = the loop is regulating; ≈ 0 = saturated | 1, 3, 5 |
 | 9 | Only if all of the above are clean: **scope LDC differentially** for oscillation | 4 |
 
-**Steps 2 and 3 alone will probably end this** — one resistance and one insulation reading.
+**Steps 1 and 1b alone will probably end this** — one resistance and one insulation reading.
 The project has now gone two bench sessions without either, and no coil resistance or
 inductance has ever been measured. That, not the inductance theory, is what is blocking the
 diagnosis.
