@@ -117,6 +117,48 @@ strong gradient at high current. Same ampere-turns, an order of magnitude more r
 regulation, doing exactly what a current source does when it runs out of voltage. It is
 arithmetic, not a fault — and it is why a second LD10CHA behaves identically.
 
+### What the command actually was — resolved 2026-12-27
+
+The bias coil was driven with a **−1 V → +1 V sweep on MOD INPUT**. At 2 A/V that is a
+**−2 A → +2 A** command, and it breaks the diagnosis open in two ways.
+
+**First, the comparison was never controlled.** The coils that worked were given a *static*
+**+1 V** ("expt ctrl on (1V mod input)" in the session record). The bias coil was given a
+*bipolar sweep*. Before concluding anything about the winding, repeat the identical static
++1 V test on it.
+
+**Second, the LDxCHA is a unipolar current source and cannot execute the negative half.**
+`LDA` is `V+` and the pass element sits between `LDC` and `GND`, so current has exactly one
+direction available. The datasheet confirms it at the monitors: SET MON, I MON and P MON are
+all specified "**Range is 0 to 2.5 V**" — a negative setpoint has nowhere to go. Command
+below zero and the output sits at zero.
+
+So the sweep hits a floor at one end and the compliance ceiling at the other, and **only the
+span between them does anything**. With headroom V+ − 2 = 10 V, the ceiling is
+I_max = 10 / R, reached at a modulation of I_max / 2 volts. The live window is therefore
+**I_max / 2 = 5 / R volts wide, independent of where the SET trimpot sits** (moving the
+trimpot slides the window, it does not widen it):
+
+| R_coil | I_max at V+ = 12 V | Live window | Fraction of the −1→+1 V sweep that does anything |
+|---|---|---|---|
+| **4.8 Ω** (working MOT coil) | 2.08 A | 1.04 V | **52 %** |
+| 12 Ω | 0.83 A | 0.42 V | 21 % |
+| 20 Ω | 0.50 A | 0.25 V | 13 % |
+| **51 Ω** (plausible bias coil) | 0.196 A | 0.098 V | **5 %** |
+
+A 51 Ω winding therefore responds over about **5 % of the sweep** and is flat across the other
+95 % — zero for the whole negative half, then a step, then pinned. Swept at any speed, that
+reads as a two-level square, not as a sweep. **"Completely uncontrollable" is the correct
+description of what you would see, with nothing wrong with the coil and nothing wrong with the
+driver.**
+
+And it is coil-specific for exactly the right reason: the live window is 5/R volts, so the
+4.8 Ω MOT coil responds across half the sweep while a high-resistance bias coil responds
+across almost none.
+
+**Still unknown: the sweep rate.** If it was slow (seconds), inductance plays no part and the
+above is the whole story. If it was fast (kHz), slew limiting adds to it — see below.
+
 ### The one thing that decides between a dead coil and a bandwidth limit
 
 The bench note reads *"the inductance is probably too high and won't respond."* Whether that
@@ -294,6 +336,7 @@ Unpowered first, then powered. Nothing here needs a scope.
 
 | # | Do | Settles |
 |---|---|---|
+| 0 | **Repeat the test the working coils got: a static +1 V, no sweep.** If the current now follows the command, the fault was the test | the uncontrolled comparison |
 | 1 | **Look at the ENABLE LED**, or read `LD STATUS` (J2:5 vs J2:6): +5 V = enabled | 2b |
 | 2 | **DMM the coil**, terminal to terminal: R and continuity | 1, 3 |
 | 3 | **DMM each coil lead to chamber / mount / enclosure.** Expect **open, >10 MΩ** | **6** |
