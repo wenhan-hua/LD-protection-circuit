@@ -1,0 +1,56 @@
+==============================================================================
+2026-12-28  GROUNDING FIX: LD10CHA 2 (PE at J1:4 only) vs LD10CHA 1 (unchanged)
+==============================================================================
+
+Record: 1200 pts, fs = 200 Hz, Nyquist = 100 Hz, span = 6.00 s
+Stimulus: square-wave toggle on MOD INPUT, not a ramp.
+
+CHANNEL IDENTIFICATION (from the zero-clamp signature, not from the bench note)
+                               low state  high state   identification
+  LD10CHA 1  CH1                 -0.180 V     +0.297 V   SET MON  (follows command < 0)
+  LD10CHA 1  CH2                 +0.003 V     +0.308 V   I MON    (clamps at 0 -- cannot sink negative)
+  LD10CHA 2  CH3                 -0.180 V     +0.292 V   SET MON  (follows command < 0)
+  LD10CHA 2  CH4                 +0.000 V     +0.304 V   I MON    (clamps at 0 -- cannot sink negative)
+
+  !! The bench note gives scope 10.0.0.23 as CH3 = I MON, CH4 = SET MON.
+     The data says the opposite. Analysis below uses the data.
+
+==============================================================================
+NOISE (residual after removing the square wave)
+==============================================================================
+                                        LD10CHA 1    LD10CHA 2    better by
+  --------------------------------------------------------------------------
+  SET MON std                            57.99 mV     34.03 mV        1.70x
+  SET MON ptp                           218.51 mV    158.09 mV        1.38x
+     apparent current (std x 4 A/V)        232 mA       136 mA
+
+  I MON std                              76.20 mV     13.92 mV        5.47x
+  I MON ptp                             298.05 mV     78.71 mV        3.79x
+     apparent current (std x 4 A/V)        305 mA        56 mA
+
+  COMBINED rms over both monitors        95.75 mV     36.76 mV        2.60x
+
+==============================================================================
+IS IT STILL COMMON MODE?  (SET MON vs I MON, same scope, simultaneous sampling)
+==============================================================================
+  LD10CHA 1    zero-lag r = +0.242   SET/I noise ratio = 0.76
+  LD10CHA 2    zero-lag r = +0.023   SET/I noise ratio = 2.44
+
+  A shared ground disturbance appears on both pins at once, so it drives r up.
+  2026-12-23 reported r = 0.92-0.97 on envelopes at 5 MS/s -- a different statistic
+  on a different bandwidth, so these numbers are NOT directly comparable to it.
+
+==============================================================================
+WHERE THE REMAINING NOISE SITS  (Welch PSD of the residual)
+==============================================================================
+  LD10CHA 1
+    SET MON  power 0-50 Hz 18.9%  |  50-100 Hz 81.1%  |  55-65 Hz (mains) 15.0%  |  peak line  72.7 Hz
+    I MON    power 0-50 Hz 16.6%  |  50-100 Hz 83.4%  |  55-65 Hz (mains) 10.5%  |  peak line  89.1 Hz
+  LD10CHA 2
+    SET MON  power 0-50 Hz 17.0%  |  50-100 Hz 83.0%  |  55-65 Hz (mains) 11.9%  |  peak line  99.6 Hz
+    I MON    power 0-50 Hz 14.5%  |  50-100 Hz 85.5%  |  55-65 Hz (mains)  6.8%  |  peak line 100.0 Hz
+
+  Energy piled up against Nyquist means broadband content ABOVE 100 Hz folding
+  down. At fs = 200 Hz the 58 kHz spike train from 2026-12-23 is 580x over
+  Nyquist: it cannot be seen here, only its aliased contribution to the scatter.
+

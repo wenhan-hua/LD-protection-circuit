@@ -10,6 +10,7 @@ corrections.
 | Session | What it established |
 |---|---|
 | [2026-12-23-driver-noise/](2026-12-23-driver-noise/) | The 11 Hz distortion was the **wall adapter** — fixed by bench supplies. Found instead a **58 kHz spike train on every monitor pin** (not coil current: 42× the physical ceiling) and **one coil the driver cannot control at all** |
+| [2026-12-28-grounding-fix/](2026-12-28-grounding-fix/) | Bonding earth to **J1:4 only** on LD10CHA 2, against an unchanged LD10CHA 1: **5.5× quieter on I MON**, 2.6× overall, and the SET↔I MON zero-lag correlation collapses +0.24 → +0.02. **Confounded by a different scope per driver** — swap and repeat before trusting it |
 
 ## Conventions
 

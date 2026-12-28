@@ -173,6 +173,15 @@ a ground loop in the probe.
 | | Fix | Addresses |
 |---|---|---|
 | 1 | **Single-point ground.** One star ground for driver, supply, expt ctrl and scope. Lift every redundant return | ground loops (D1) |
+
+> **Tried on 2026-12-28, and it helps.** Earth bonded to **J1:4 only** on LD10CHA 2, with
+> LD10CHA 1 left unchanged as the control: **I MON 5.5× quieter** (76.2 → 13.9 mV rms),
+> 2.6× overall, and the SET MON ↔ I MON zero-lag correlation falls from +0.24 to +0.02, so
+> the shared-ground term is gone from the fixed unit. What is left there is **larger on
+> SET MON than on I MON** (2.4×), which points at the command path rather than the return
+> path. Caveat: a different scope was used on each driver, so the comparison is confounded
+> until the scopes are swapped. Full write-up:
+> [measurements/2026-12-28-grounding-fix/](../../measurements/2026-12-28-grounding-fix/).
 | 2 | **Measure the monitors differentially** — differential probe, or CH1 − CH2 with two matched probes, or a battery-powered scope | common-mode; also safer, since the bench plan already forbids single-ended probing of LDC |
 | 3 | **Twisted pair + shield** for MOD INPUT and the monitor leads, shield grounded at the driver end only | radiated and common-mode pickup |
 | 4 | **RC on the monitor outputs for logging only** — 1 kΩ + 100 nF gives f₋₃dB ≈ 1.6 kHz, 30 dB down at 58 kHz. Harmless if you only ever read these DC, and it does **not** touch the control loop | monitor readability |
