@@ -135,3 +135,114 @@ WHAT IT COSTS: nothing in field terms.  Even the absolute ceiling is 1.45 mA out
 of 598 mA = 0.24 %, before any eddy-current shielding.  What it costs is the same
 thing the 58 kHz cost -- the monitors are not trustworthy on that channel.
 
+
+==============================================================================
+5.  THE CLAMP IS FITTED.  WHAT THAT DOES AND DOES NOT CHANGE
+==============================================================================
+Confirmed on the bench 2026-12-29: the clamp is fitted on every channel.
+docs/analysis/monitor-noise.md and docs/project-summary.md both said it was not,
+and section 1 above leaned on that.  Retracting it does NOT restore the 88 mA --
+but only because of a design choice made for an unrelated reason.
+
+5a.  D1 IN SERIES IS WHAT KILLS THE TVS CAPACITANCE
+     final-design.md: D1 in series with the TVS, CATHODE TO CATHODE, across
+     J1:2 (LDA) and J1:1 (LDC).  In normal operation LDA sits above LDC, so
+     the TVS is forward-biased and D1 blocks.  Series capacitors: the SMALLER
+     one wins, and the small one is the diode.
+
+            TVS       D1    series  |Z| at 346 kHz  carries at 12 V
+     --------------------------------------------------------------
+        2500 pF    50 pF   49.0 pF         9.39 kohm          1.28 mA
+        2500 pF   150 pF  141.5 pF         3.25 kohm          3.69 mA
+        6500 pF    50 pF   49.6 pF         9.28 kohm          1.29 mA
+        6500 pF   150 pF  146.6 pF         3.14 kohm          3.82 mA
+     --------------------------------------------------------------
+     a BARE TVS, 3 nF   (NOT what is fitted)          153 ohm         78.22 mA
+
+     THAT is the whole ballgame.  A bare 3 nF TVS carries 78 mA at 12 V and
+     would account for the 88 mA almost exactly.  The series pair carries
+     1-3 mA and is 30-90x short.  So the verdict "not current" survives, but
+     the reason is not "no clamp" -- it is "the series diode", which was
+     chosen to stop Schottky leakage from stealing coil current and happens
+     to also keep nanofarads off the load.
+
+     >> 30-SECOND BENCH CHECK, and it decides which of the two worlds we are
+        in: power down, DMM on diode test across J1:1-J1:2.
+           OPEN BOTH WAYS        -> D1 + TVS in series, as designed.
+           ~0.7 V one way, open the other -> a BARE TVS.  Then the nanofarad
+                                    bypass is real and so is the 88 mA.
+
+5b.  BUT "INVISIBLE IN NORMAL OPERATION" IS ONLY TRUE AT DC
+     final-design.md calls the reverse-biased clamp "invisible to the
+     circuit".  At DC, yes.  At the loop crossover it is 50-150 pF across
+     the coil -- comparable to or larger than the winding's own self-
+     capacitance, and enough to set a resonance with it.
+
+5c.  AND THE FREQUENCY SAYS THE TANK IS THE LOAD, NOT THE DRIVER
+     If f0 = 1/(2*pi*sqrt(LC)), each line implies an inductance:
+
+                  coil     driver        f0    L @ 50pF   L @ 100pF   L @ 150pF
+     ----------------------------------------------------------------
+       along-cell shim  LD10CHA 1  100.0 kHz     50.7 mH     25.3 mH     16.9 mH
+            3D MOT top  LD10CHA 2  154.2 kHz     21.3 mH     10.7 mH      7.1 mH
+         3D MOT bottom   LD5CHA 1  166.7 kHz     18.2 mH      9.1 mH      6.1 mH
+       small bias coil   LD5CHA 2  345.8 kHz      4.2 mH      2.1 mH      1.4 mH
+     ----------------------------------------------------------------
+     The project's own geometry estimate for a MOT coil is 3.8 mH, and no
+     coil L has ever been measured, so these are the first numbers of any
+     kind for it.  Note the ordering is physical: the SMALL bias coil comes
+     out least inductive, the two MOT coils come out nearly equal.
+
+     The discriminator, which needs no assumption about C at all:
+       same DRIVER MODEL, different coils:
+         LD5CHA  1 vs 2:  166.7 / 345.8 kHz = 2.07x apart
+         LD10CHA 1 vs 2:  100.0 / 154.2 kHz = 1.54x apart
+       same COIL TYPE, different driver models, different monitor gains,
+       and 2x different setpoints (627 vs 1220 mA):
+         LD5CHA 1 vs LD10CHA 2:  166.7 / 154.2 kHz = 1.081x apart
+
+     Two nominally identical MOT coils land 8% apart on two different driver
+     models; the same driver model on different coils lands 1.5-2.1x apart.
+     THE FREQUENCY TRACKS THE COIL.  That retracts the leading hypothesis of
+     section 4 -- an I MON buffer oscillating into cable capacitance has no
+     way to know the coil's inductance.
+
+5d.  THE REVISED PICTURE, WHICH USES EVERY OBSERVATION
+
+     The loop goes unstable at the LOAD's parallel resonance -- the winding
+     against its own self-capacitance plus the clamp's 50-150 pF.  At parallel
+     resonance the load impedance is HIGH, so:
+
+       * the pass element can push almost NO current there      -> the inductive
+         and capacitive ceilings both still apply, ~1-3 mA
+       * but the VOLTAGE at LDC swings hard                     -> a real
+         oscillation, with real dissipation in the pass device
+       * and that swing couples into the monitor nodes, I MON worst because it
+         sits across the sense element at the bottom of the swing
+                                                                -> I MON >> SET
+                                                                   MON, 9-111x
+       * frequency set by L_coil                                -> per-unit, and
+                                                                   per-COIL
+       * nothing in the supply or the ground is involved        -> immune to both
+                                                                   fixes
+
+     So: the oscillation is REAL, its frequency is REAL and set by the coil, the
+     LDC voltage swing is REAL -- and the 88 mA is NOT.  I MON is reporting
+     pickup from a voltage swing, scaled by a 2 A/V constant that only applies
+     to current through the sense element.  Same error as the 368 mA, one layer
+     further in.
+
+     THIS MAKES A PREDICTION, which is why it is worth writing down: probe LDC
+     differentially and it should be swinging VOLTS at 345.8 kHz while I MON
+     claims 88 mA.  If LDC is quiet, this model is wrong and section 4's buffer
+     hypothesis comes back.
+
+     AND IT MAKES A SECOND ONE, cheaper still: measure L with an LCR meter.  If
+     the four coils come out near the 5c table for a common C, the tank is
+     confirmed and we have both the mechanism and -- for the first time in this
+     project -- the inductances.  If they do not, the model is dead.
+
+     THIRD, DECISIVE: lift one leg of the clamp on one channel and re-measure.
+     If f0 moves, the clamp capacitance is part of the tank.  Do it at low
+     current with no fast ramp, since that is the protection coming off.
+

@@ -232,3 +232,134 @@ WHAT IT COSTS: nothing in field terms.  Even the absolute ceiling is 1.45 mA out
 of 598 mA = 0.24 %, before any eddy-current shielding.  What it costs is the same
 thing the 58 kHz cost -- the monitors are not trustworthy on that channel.
 """)
+
+
+# ---------------------------------------------------------------------------
+# Added 2026-12-29, after the clamp turned out to be fitted on every channel.
+# Sections 1-4 above were written on the repo's claim that it was not, which
+# was wrong -- and which makes the frequency, not the amplitude, the finding.
+# ---------------------------------------------------------------------------
+
+print()
+print('=' * 78)
+print('5.  THE CLAMP IS FITTED.  WHAT THAT DOES AND DOES NOT CHANGE')
+print('=' * 78)
+print("""Confirmed on the bench 2026-12-29: the clamp is fitted on every channel.
+docs/analysis/monitor-noise.md and docs/project-summary.md both said it was not,
+and section 1 above leaned on that.  Retracting it does NOT restore the 88 mA --
+but only because of a design choice made for an unrelated reason.
+""")
+
+C_TVS = (2500e-12, 6500e-12)     # 1.5KE10A, bias-dependent; datasheet range
+C_D1 = (50e-12, 150e-12)         # MUR460 / 1N5408 at the ~2.5 V reverse bias
+                                 # this clamp actually sees in normal operation
+
+print('5a.  D1 IN SERIES IS WHAT KILLS THE TVS CAPACITANCE')
+print('     final-design.md: D1 in series with the TVS, CATHODE TO CATHODE, across')
+print('     J1:2 (LDA) and J1:1 (LDC).  In normal operation LDA sits above LDC, so')
+print('     the TVS is forward-biased and D1 blocks.  Series capacitors: the SMALLER')
+print('     one wins, and the small one is the diode.\n')
+print(f"     {'TVS':>10}{'D1':>9}{'series':>10}{'|Z| at 346 kHz':>16}{'carries at 12 V':>17}")
+print('     ' + '-' * 62)
+for ct in C_TVS:
+    for cd in C_D1:
+        cs = 1 / (1 / ct + 1 / cd)
+        z = 1 / (2 * np.pi * F0 * cs)
+        print(f"     {ct*1e12:>7.0f} pF{cd*1e12:>6.0f} pF{cs*1e12:>7.1f} pF"
+              f"{z/1e3:>13.2f} kohm{V_RAIL/z*1e3:>14.2f} mA")
+print('     ' + '-' * 62)
+zb = 1 / (2 * np.pi * F0 * 3e-9)
+print(f"     a BARE TVS, 3 nF   (NOT what is fitted){zb:>13.0f} ohm{V_RAIL/zb*1e3:>14.2f} mA")
+print()
+print('     THAT is the whole ballgame.  A bare 3 nF TVS carries 78 mA at 12 V and')
+print('     would account for the 88 mA almost exactly.  The series pair carries')
+print('     1-3 mA and is 30-90x short.  So the verdict "not current" survives, but')
+print('     the reason is not "no clamp" -- it is "the series diode", which was')
+print('     chosen to stop Schottky leakage from stealing coil current and happens')
+print('     to also keep nanofarads off the load.')
+print()
+print('     >> 30-SECOND BENCH CHECK, and it decides which of the two worlds we are')
+print('        in: power down, DMM on diode test across J1:1-J1:2.')
+print('           OPEN BOTH WAYS        -> D1 + TVS in series, as designed.')
+print('           ~0.7 V one way, open the other -> a BARE TVS.  Then the nanofarad')
+print('                                    bypass is real and so is the 88 mA.')
+
+print()
+print('5b.  BUT "INVISIBLE IN NORMAL OPERATION" IS ONLY TRUE AT DC')
+print('     final-design.md calls the reverse-biased clamp "invisible to the')
+print('     circuit".  At DC, yes.  At the loop crossover it is 50-150 pF across')
+print('     the coil -- comparable to or larger than the winding\'s own self-')
+print('     capacitance, and enough to set a resonance with it.')
+
+print()
+print('5c.  AND THE FREQUENCY SAYS THE TANK IS THE LOAD, NOT THE DRIVER')
+print('     If f0 = 1/(2*pi*sqrt(LC)), each line implies an inductance:\n')
+PAIRS = [('along-cell shim', 'LD10CHA 1', 100.0e3), ('3D MOT top', 'LD10CHA 2', 154.2e3),
+         ('3D MOT bottom', 'LD5CHA 1', 166.7e3), ('small bias coil', 'LD5CHA 2', 345.8e3)]
+print(f"     {'coil':>17}{'driver':>11}{'f0':>10}" + ''.join(
+    f"{'L @ '+c:>12}" for c in ('50pF', '100pF', '150pF')))
+print('     ' + '-' * 64)
+for coil, drv, fq in PAIRS:
+    row = ''
+    for C in (50e-12, 100e-12, 150e-12):
+        row += f"{1/(C*(2*np.pi*fq)**2)*1e3:>9.1f} mH"
+    print(f"     {coil:>17}{drv:>11}{fq/1e3:>7.1f} kHz{row}")
+print('     ' + '-' * 64)
+print('     The project\'s own geometry estimate for a MOT coil is 3.8 mH, and no')
+print('     coil L has ever been measured, so these are the first numbers of any')
+print('     kind for it.  Note the ordering is physical: the SMALL bias coil comes')
+print('     out least inductive, the two MOT coils come out nearly equal.\n')
+print('     The discriminator, which needs no assumption about C at all:')
+print(f"       same DRIVER MODEL, different coils:")
+print(f"         LD5CHA  1 vs 2:  166.7 / 345.8 kHz = {345.8/166.7:.2f}x apart")
+print(f"         LD10CHA 1 vs 2:  100.0 / 154.2 kHz = {154.2/100.0:.2f}x apart")
+print(f"       same COIL TYPE, different driver models, different monitor gains,")
+print(f"       and 2x different setpoints (627 vs 1220 mA):")
+print(f"         LD5CHA 1 vs LD10CHA 2:  166.7 / 154.2 kHz = {166.7/154.2:.3f}x apart")
+print()
+print('     Two nominally identical MOT coils land 8% apart on two different driver')
+print('     models; the same driver model on different coils lands 1.5-2.1x apart.')
+print('     THE FREQUENCY TRACKS THE COIL.  That retracts the leading hypothesis of')
+print('     section 4 -- an I MON buffer oscillating into cable capacitance has no')
+print('     way to know the coil\'s inductance.')
+
+print()
+print('5d.  THE REVISED PICTURE, WHICH USES EVERY OBSERVATION')
+print("""
+     The loop goes unstable at the LOAD's parallel resonance -- the winding
+     against its own self-capacitance plus the clamp's 50-150 pF.  At parallel
+     resonance the load impedance is HIGH, so:
+
+       * the pass element can push almost NO current there      -> the inductive
+         and capacitive ceilings both still apply, ~1-3 mA
+       * but the VOLTAGE at LDC swings hard                     -> a real
+         oscillation, with real dissipation in the pass device
+       * and that swing couples into the monitor nodes, I MON worst because it
+         sits across the sense element at the bottom of the swing
+                                                                -> I MON >> SET
+                                                                   MON, 9-111x
+       * frequency set by L_coil                                -> per-unit, and
+                                                                   per-COIL
+       * nothing in the supply or the ground is involved        -> immune to both
+                                                                   fixes
+
+     So: the oscillation is REAL, its frequency is REAL and set by the coil, the
+     LDC voltage swing is REAL -- and the 88 mA is NOT.  I MON is reporting
+     pickup from a voltage swing, scaled by a 2 A/V constant that only applies
+     to current through the sense element.  Same error as the 368 mA, one layer
+     further in.
+
+     THIS MAKES A PREDICTION, which is why it is worth writing down: probe LDC
+     differentially and it should be swinging VOLTS at 345.8 kHz while I MON
+     claims 88 mA.  If LDC is quiet, this model is wrong and section 4's buffer
+     hypothesis comes back.
+
+     AND IT MAKES A SECOND ONE, cheaper still: measure L with an LCR meter.  If
+     the four coils come out near the 5c table for a common C, the tank is
+     confirmed and we have both the mechanism and -- for the first time in this
+     project -- the inductances.  If they do not, the model is dead.
+
+     THIRD, DECISIVE: lift one leg of the clamp on one channel and re-measure.
+     If f0 moves, the clamp capacitance is part of the tank.  Do it at low
+     current with no fast ramp, since that is the protection coming off.
+""")

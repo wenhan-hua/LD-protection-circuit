@@ -243,12 +243,24 @@ Found by the final characterisation and then reframed by a second pass over the 
 | 3D MOT bottom | LD5CHA 1 | 166.7 kHz | 20.6× | 0.256 mV | 14.1× |
 | 3D MOT top | LD10CHA 2 | 154.2 kHz | 19.1× | 0.038 mV | 79.0× |
 
-**It is not current.** I MON on LD5CHA 2 claims 88 mA; pushing that through 3.8 mH at
-346 kHz needs **728 V** across the winding against a 12 V rail — **61× over the ceiling**.
-The obvious escape, real current through a parasitic bypass, needs **3.4 nF** where the node
-carries 100–400 pF, and **no clamp is fitted**. So the 88 mA is not current in the winding,
-not through a bypass, not anywhere. *(This retracts the first write-up of the finding, which
-attributed it to current circulating through the winding's parasitic capacitance.)*
+**It is not current — and the reason is the series diode.** I MON on LD5CHA 2 claims 88 mA;
+pushing that through 3.8 mH at 346 kHz needs **728 V** across the winding against a 12 V rail,
+**61× over the ceiling**. The escape route is a capacitive bypass, which needs **3.4 nF** —
+and the clamp **is fitted on every channel** (bench, 2026-12-29; two notes in this repo said
+otherwise and were wrong). But it is `D1` **in series** with the TVS, and series capacitance
+is dominated by the smaller part:
+
+| across J1:1–J1:2 | C | \|Z\| at 346 kHz | carries at 12 V |
+|---|---|---|---|
+| **`D1` + TVS in series — as designed** | **50–150 pF** | 3.1–9.4 kΩ | **1.3–3.8 mA** |
+| a *bare* TVS — **not** what is fitted | 2.5–6.5 nF | 153 Ω | **78 mA** |
+
+A bare TVS would account for the 88 mA almost exactly, so **which of the two is on the
+terminal block decides this**, and a **DMM diode test across J1:1–J1:2 settles it in 30
+seconds** — open both ways is the series pair. `D1` was specified to stop Schottky leakage
+stealing coil current; keeping nanofarads off the load is a second benefit nobody claimed for
+it. *(This also retracts the earlier reasoning here, which rested on no clamp being fitted at
+all.)*
 
 **Nothing in the lab moves it.** Immune to the grounding fix that killed the 58 kHz
 completely, and immune to a clean linear 5 V — LD10CHA 2 reads 154.2 kHz with it (28.9×
@@ -256,21 +268,37 @@ floor) and 154.2 kHz without (19.1×). The load is out too: the bias winding now
 continuity with no short, and the loop holds **597.5 mA against a 598 mA setpoint**. And the
 MOSFET swap is out: **LD5CHA 1 had the same repair and sits at 0.3× floor** at 345.8 kHz.
 
-**Leading cause: the I MON buffer limit-cycling into cable capacitance** — an op-amp with no
-series isolation resistor driving a BNC bulkhead, several metres of coax and a probe
-(200–500 pF). The frequency then follows that amplifier's gain-bandwidth against its load,
-which is per-unit and indifferent to supply and ground. Note that **I MON ≫ SET MON is the
-opposite of the 58 kHz signature**, where SET MON led: a shared-ground disturbance raises
-both monitors together, something in the sense path does not.
+**The frequency tracks the coil, not the driver** — and this needs no assumption about any
+capacitance. The **two nominally identical MOT coils land 8 % apart** (166.7 and 154.2 kHz)
+across *two different driver models*, two different monitor gains and 2× different setpoints,
+while the *same* driver model on *different* coils lands **1.5–2.1× apart**.
+
+**Leading cause: the loop going unstable at the load's own parallel resonance** — the winding
+against its self-capacitance plus the clamp's 50–150 pF. At parallel resonance the load
+impedance is *high*, so the pass element can push almost no current there (the 1–3 mA ceilings
+stand) **but the voltage at LDC swings hard**, and that swing couples into the monitor nodes —
+I MON worst, because it sits across the sense element at the bottom of the swing. Note that
+**I MON ≫ SET MON is the opposite of the 58 kHz signature**, where SET MON led: a shared-ground
+disturbance raises both monitors together, something in the sense path does not. So **the
+oscillation is real, its frequency is real and set by the coil, the LDC swing is real — and
+the 88 mA is not.**
+
+> ⚠️ **One line in `final-design.md` needs a frequency qualifier.** It calls the
+> reverse-biased clamp "invisible to the circuit". At DC, yes — at the loop crossover it is
+> **50–150 pF across the coil**, comparable to the winding's own self-capacitance and enough
+> to set this resonance with it.
 
 > **The same trap as the 368 mA.** 2 A/V calibrates the **sense path**. Anything generated
 > downstream of the sense element — in the buffer, on the monitor pin, in the cable — is not
 > current, and multiplying it by 2 A/V gives a number in amps that is not a current.
 
-⭐ **The deciding test, ten minutes:** probe **LDC and I MON simultaneously, LDC
-differentially**. A real loop oscillation must put a real voltage swing on LDC. **Quiet LDC
-+ 88 mV on I MON ⇒ the oscillation is downstream of the sense element.** Only if LDC really
-swings is this a compensation problem.
+⭐ **Three predictions, cheapest first.** (1) **Measure L with an LCR meter** — f₀ = 1/(2π√(LC))
+implies 2–5 mH for the bias coil, 9–27 mH per MOT coil and 25–63 mH for the shim at
+C = 40–100 pF; if they land near that for one common C the tank is confirmed, **and this
+project finally has coil inductances**. (2) **Probe LDC differentially** alongside I MON — it
+should be swinging *volts* while I MON claims 88 mA; **if LDC is quiet the model is wrong**.
+(3) **Lift one leg of the clamp** on one channel and re-measure — if f₀ moves, the clamp
+capacitance is part of the tank. Low current, no fast ramp.
 
 > ⚠️ **No frequency in any of these records can be trusted.** Every trace on both scopes
 > carries a sampling image at exactly **fs/2 − f**, at 26–47 % of the line, which a correctly
@@ -279,9 +307,12 @@ swings is this a compensation problem.
 > permanently unrecoverable from the 2026-12-23 records. One single-shot capture at full
 > sample rate, no screen decimation, settles it for good.
 
-> 🔮 **Before the clamp goes in, measure the loop with and without it.** A `1.5KE` TVS adds
-> **1–5 nF** across the coil — 90–460 Ω at 346 kHz, which is precisely the nanofarad bypass
-> that does not exist today and the only path by which any of this could become real current.
+> 🔮 **Never replace `D1` + TVS with a bare TVS.** The series diode is the only thing holding
+> the clamp's contribution at 50–150 pF instead of 2.5–6.5 nF. Dropping it would put ~100×
+> more capacitance across the coil, move the resonance **10× lower** — straight into the loop
+> bandwidth — and open the one path by which this line could become real current. If `D1` ever
+> shorts, the same thing happens by itself, which makes the 30-second diode test worth
+> repeating after any work on the terminal block.
 
 **What it costs: nothing in field terms.** Even the absolute ceiling is 1.45 mA out of
 598 mA = **0.24 %**, before eddy-current shielding. What it costs is what the 58 kHz cost —
@@ -310,7 +341,9 @@ Mistakes found and fixed. Recorded so nobody acts on the superseded numbers.
 | earlier | Compared method A at 8 V vs B at 12 V | Compared at a common rail | At equal V+ both give identical peak LDC and identical total heat. The series resistor's apparent advantage was an artifact |
 | earlier | Claimed 1.5KE6.8A leakage disqualified it | Retracted | D1 blocks in steady state, so there is no leakage at all. The real reason to prefer the 10 V part is its higher standoff |
 | 2026-12-26 | 11 Hz distortion cause **unknown**, three live hypotheses | **H2 — supply sag, confirmed** | Bench supplies fixed it. H1 was carried forward for the undrivable coil and is now **excluded** — shorted turns, 2026-12-28. H3 is **still untested**: the 346 kHz line resembles it but is not current |
-| 2026-12-28 | 346 kHz on LD5CHA 2 is "a loop oscillation seen by the sense resistor, current circulating through the winding's parasitic capacitance" | **Retracted — it is not current anywhere** | 88 mA through 3.8 mH at 346 kHz needs 728 V against a 12 V rail, and the bypass needs 3.4 nF where the node carries 100–400 pF with **no clamp fitted**. The parasitic path is three orders of magnitude short. See §5 |
+| 2026-12-28 | 346 kHz on LD5CHA 2 is "a loop oscillation seen by the sense resistor, current circulating through the winding's parasitic capacitance" | **Retracted — it is not current anywhere** | 88 mA through 3.8 mH at 346 kHz needs 728 V against a 12 V rail, and the bypass needs 3.4 nF where the node carries tens to low hundreds of pF. The parasitic path is one to two orders of magnitude short. See §5 |
+| 2026-12-28 | "No clamp is fitted" — used to rule out the nanofarad bypass | **Wrong: the clamp is fitted on every channel** | Confirmed on the bench 2026-12-29. The repo asserted both this and, in undrivable-coil.md candidate 7, that a diode + TVS pair *was* fitted but unconfirmed. The conclusion survives on a better reason — `D1` in series holds the clamp to 50–150 pF — but it was being justified by a false premise |
+| 2026-12-28 | 346 kHz is the I MON buffer oscillating into cable capacitance | **Retracted — the frequency tracks the coil** | Two nominally identical MOT coils land 8 % apart across two different driver models; the same driver model on different coils lands 1.5–2.1× apart. A monitor buffer cannot know the coil's inductance. Now read as the loop going unstable at the load's parallel resonance |
 | 2026-12-28 | 346 kHz treated as a frequency | **Unverifiable from these records** | Every trace on both scopes carries a sampling image at fs/2 − f at 26–47 % of the line. The true line may be at 2.154 MHz or above — and the same now applies retroactively to the 58 kHz |
 | 2026-12-28 | LD5CHA 2 framed as a one-off hardware fault | **It is a family** | Every I MON carries its own line — 100 / 154 / 167 / 346 kHz, one per unit, surviving both the grounding fix and a clean linear 5 V. LD5CHA 2 is the same thing 12–15× larger |
 | 2026-12-26 | Bench note: the undrivable coil has "inductance too high" | **Inductance cannot cause loss of DC control** | At DC an inductor is a short; even 1 H settles in 100 ms at 10 V. Chasing it means rewinding a coil that is probably fine. See [analysis/undrivable-coil.md](analysis/undrivable-coil.md) |

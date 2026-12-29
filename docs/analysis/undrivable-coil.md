@@ -337,12 +337,20 @@ it would single out whichever coil is physically closest to earthed metal.
 lead to the chamber, to the coil former's mount, and to the driver enclosure. **Expect open,
 >10 MΩ.** Anything finite is the answer.
 
-### 7. The output clamp conducting in normal operation — new 2026-12-27, unconfirmed
+### 7. The output clamp conducting in normal operation — new 2026-12-27, clamp confirmed fitted 2026-12-29
 
 The enclosure photograph shows **two axial devices with heavy tinned leads soldered in free
 air between the `J1` output screws and the panel feedthroughs** — consistent with a series
-diode + TVS pair already fitted. The markings are not readable, so this is unconfirmed. But
-if a clamp *is* across `LDA`–`LDC`, there is a failure mode nobody has considered.
+diode + TVS pair already fitted.
+
+> ✅ **Confirmed on the bench 2026-12-29: the clamp is fitted, on every channel.** Two other
+> notes in this repo asserted the opposite and have been corrected. What is still worth
+> reading off the terminal block is **whether `D1` is in series with the TVS or whether the
+> TVS is bare** — a DMM diode test across J1:1–J1:2 answers it in 30 seconds (open both ways
+> = the series pair). That distinction decides a separate question about the 346 kHz line;
+> see [monitor-noise.md](monitor-noise.md).
+
+With a clamp across `LDA`–`LDC` there is a failure mode nobody had considered.
 
 In normal operation the voltage the clamp sees is just the coil's own drop:
 

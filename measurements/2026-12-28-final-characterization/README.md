@@ -169,12 +169,26 @@ need V = I·ωL, and the largest voltage anywhere is the 12 V rail:
 > component that could supply nanofarads is not in the circuit. **The 88 mA is not current
 > through the winding, not through a bypass, not anywhere.**
 
-> 🔮 **One forward-looking consequence.** A `1.5KE`-series TVS carries roughly **1–5 nF** of
-> junction capacitance. At 346 kHz that is **90–460 Ω straight across the coil** — exactly the
-> nanofarad bypass that does not exist today and that is the only way this line could ever
-> become real current. If a loop is marginal now, **fitting the clamp is the change that could
-> turn a harmless monitor artefact into real current through the TVS.** Measure the loop
-> before and after the clamp goes in.
+> ✅ **Corrected 2026-12-29 — the clamp is fitted, on every channel.** This section was
+> written on the repo's claim that it was not, and that premise was wrong. **The conclusion
+> survives, on a better reason:** the clamp is `D1` **in series** with the TVS, and series
+> capacitance is dominated by the smaller part — the diode.
+>
+> | across J1:1–J1:2 | C | \|Z\| at 346 kHz | carries at 12 V |
+> |---|---|---|---|
+> | **`D1` + TVS in series — as designed** | **50–150 pF** | 3.1–9.4 kΩ | **1.3–3.8 mA** |
+> | a *bare* TVS — **not** what is fitted | 2.5–6.5 nF | 153 Ω | **78 mA** |
+>
+> A bare TVS would account for the 88 mA almost exactly, so **which of the two sits on the
+> terminal block decides this question**, and a **DMM diode test across J1:1–J1:2 settles it in
+> 30 seconds**: open both ways is the series pair; ~0.7 V one way and open the other is a bare
+> TVS. `D1` was specified to stop Schottky leakage stealing coil current — keeping nanofarads
+> off the load is a second benefit nobody claimed for it.
+>
+> 🔮 **So the forward warning inverts: never substitute a bare TVS, and re-run the diode test
+> after any work on the terminal block.** Losing `D1` — by substitution or by a short — puts
+> ~100× more capacitance across the coil and moves the resonance 10× lower, into the loop
+> bandwidth.
 
 ### 5b. 346 kHz may not even be the frequency — these records cannot say
 
@@ -220,13 +234,47 @@ without it (19.1×). The grounding fix that removed the 58 kHz completely did no
 line. **Per-unit frequency, repeatable across sessions and scopes, immune to both the
 grounding fix and a clean supply** — that is not environmental and not a ground loop.
 
-### 5d. What it most likely is, and the one test that decides
+### 5d. What it most likely is, and the tests that decide
 
-**Leading: the I MON buffer limit-cycling into cable capacitance.** An op-amp buffer with no
-series isolation resistor, driving a BNC bulkhead, a few metres of coax and a probe
-(200–500 pF), can oscillate. The frequency is set by that amplifier's gain-bandwidth against
-the load, so it differs per unit, and it is indifferent to the supply and to the ground. Every
-observation above fits.
+> ⚠️ **Revised 2026-12-29.** This section first led with *the I MON buffer limit-cycling into
+> cable capacitance*. **Retracted** — the frequency tracks the **coil**, and a monitor buffer
+> has no way to know the coil's inductance.
+
+**The discriminator, which needs no assumption about any capacitance:**
+
+| comparison | frequencies | apart |
+|---|---|---|
+| same **driver model**, different coils — LD5CHA 1 vs 2 | 166.7 / 345.8 kHz | **2.07×** |
+| same **driver model**, different coils — LD10CHA 1 vs 2 | 100.0 / 154.2 kHz | **1.54×** |
+| same **coil type** (the MOT pair), *different driver models*, different monitor gains, 2× different setpoints | 166.7 / 154.2 kHz | **1.081×** |
+
+Two nominally identical MOT coils land **8 % apart on two different driver models**; the same
+driver model on different coils lands 1.5–2.1× apart. **The frequency is set by the load.**
+
+**Leading: the loop going unstable at the load's own parallel resonance** — the winding
+against its self-capacitance plus the clamp's 50–150 pF. At parallel resonance the load
+impedance is *high*, so the pass element can push almost no current there (the 1–3 mA ceilings
+stand) **but the voltage at LDC swings hard**, and that swing couples into the monitor nodes —
+I MON worst, because it sits across the sense element at the bottom of the swing.
+
+**So: the oscillation is real, its frequency is real and set by the coil, the LDC voltage
+swing is real — and the 88 mA is not.** Every observation is used: frequency per *coil*,
+current impossibly large, I MON ≫ SET MON, immune to supply and ground.
+
+If f₀ = 1/(2π√(LC)), each line implies an inductance — and **no coil L has ever been
+measured**, so these would be the first numbers of any kind for it:
+
+| coil | driver | f₀ | L at C = 50 pF | at 100 pF | at 150 pF |
+|---|---|---|---|---|---|
+| along-cell shim | LD10CHA 1 | 100.0 kHz | 50.7 mH | 25.3 mH | 16.9 mH |
+| 3D MOT top | LD10CHA 2 | 154.2 kHz | 21.3 mH | 10.7 mH | 7.1 mH |
+| 3D MOT bottom | LD5CHA 1 | 166.7 kHz | 18.2 mH | 9.1 mH | 6.1 mH |
+| **small bias coil** | **LD5CHA 2** | **345.8 kHz** | **4.2 mH** | **2.1 mH** | **1.4 mH** |
+
+The ordering is physical: the **small** bias coil comes out least inductive, and the two MOT
+coils come out nearly equal. The project's geometry estimate for a MOT coil is 3.8 mH, so
+these run 2–7× above it — which is itself worth knowing, since every ripple and TVS number in
+the project is parametrised by L.
 
 > **The trap this sets is the same one the 58 kHz set.** 2 A/V is a calibration of the **sense
 > path**. Anything generated *downstream* of the sense element — in the buffer, on the monitor
@@ -236,10 +284,16 @@ observation above fits.
 **Still open: the regulation loop really oscillating** and coupling into both monitor buffers.
 Not excluded, and it has one signature nobody has measured.
 
-> ⭐ **The deciding test: probe LDC and I MON simultaneously, LDC differentially** (the bench
-> plan forbids single-ended probing of LDC). A real loop oscillation **must** put a real
-> voltage swing on LDC. **Quiet LDC + 88 mV on I MON ⇒ the oscillation is downstream of the
-> sense element, i.e. the buffer.** Ten minutes, and it separates the two stories.
+> ⭐ **Three predictions, cheapest first.**
+> 1. **Measure L with an LCR meter.** If the four coils land near the table above for one
+>    common C, the tank is confirmed *and* the project finally has inductances. If they do
+>    not, this model is dead.
+> 2. **Probe LDC differentially**, alongside I MON (the bench plan forbids single-ended
+>    probing of LDC). It should be swinging **volts** at 345.8 kHz while I MON claims 88 mA.
+>    **If LDC is quiet, the model is wrong** and the monitor-buffer hypothesis comes back.
+> 3. **Lift one leg of the clamp** on one channel and re-measure. If f₀ moves, the clamp
+>    capacitance is part of the tank. Low current, no fast ramp — that is the protection
+>    coming off.
 
 **Ruled out by evidence, not argument:**
 
@@ -249,6 +303,7 @@ Not excluded, and it has one signature nobody has measured.
 | the grounding | the fix that killed the 58 kHz entirely did not touch this |
 | the load | the bias winding now passes continuity with no short, and the loop holds **597.5 mA against a 598 mA setpoint** |
 | the MOSFET swap | LD5CHA 1 had its MOSFET replaced too and sits at **0.3× floor** at 345.8 kHz |
+| the monitor buffer | the frequency tracks the coil, and a buffer cannot know the coil's inductance |
 | the environment | the other seven traces read 0.2–1.2× floor there, across two scopes and three other drivers |
 
 **What it costs: nothing in field terms.** Even the absolute ceiling is 1.45 mA out of 598 mA

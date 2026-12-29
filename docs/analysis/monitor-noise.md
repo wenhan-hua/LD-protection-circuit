@@ -38,19 +38,60 @@ Measured 2026-12-23. Data, script and figures:
 > frequency, repeatable across sessions and scopes, **immune to both the grounding fix and
 > a clean supply** — so neither the supply nor the ground is the source.
 >
-> **It is not current.** LD5CHA 2's line claims 88 mA at 2 A/V; pushing that through 3.8 mH
-> at 346 kHz needs **728 V** across the winding against a 12 V rail, and no bypass exists —
-> 3.4 nF would be needed and the node carries 100–400 pF, with **no clamp fitted**. Note the
-> I MON ≫ SET MON asymmetry is the *opposite* of the 58 kHz signature, where SET MON led: a
-> shared-ground disturbance raises both monitors together, something in the sense path does
-> not. **Leading cause: the I MON buffer limit-cycling into cable capacitance** — an op-amp
-> with no series isolation resistor driving a BNC bulkhead, several metres of coax and a
-> probe. The frequency then follows that amplifier's gain-bandwidth against its load, which
-> is per-unit and indifferent to supply and ground.
+> **It is not current — but the reason is the series diode, not a missing clamp.**
+> LD5CHA 2's line claims 88 mA at 2 A/V; pushing that through 3.8 mH at 346 kHz needs
+> **728 V** across the winding against a 12 V rail. The capacitive bypass needs **3.4 nF**,
+> and here the detail matters: **the clamp is fitted on every channel** (bench, 2026-12-29 —
+> two earlier notes in this repo said it was not, and they were wrong), but it is `D1` in
+> series with the TVS, cathode to cathode. **Series capacitance is dominated by the smaller
+> part, which is the diode: 50–150 pF, not the TVS's 2.5–6.5 nF.**
 >
-> ⭐ **The deciding test, ten minutes:** probe **LDC and I MON simultaneously, LDC
-> differentially**. A real loop oscillation must put a real voltage swing on LDC. **Quiet
-> LDC + 88 mV on I MON ⇒ the oscillation is downstream of the sense element.**
+> | across J1:1–J1:2 | C | \|Z\| at 346 kHz | carries at 12 V |
+> |---|---|---|---|
+> | **`D1` + TVS in series — as designed** | **50–150 pF** | 3.1–9.4 kΩ | **1.3–3.8 mA** |
+> | a *bare* TVS — **not** what is fitted | 2.5–6.5 nF | 153 Ω | **78 mA** |
+>
+> A bare TVS would account for the 88 mA almost exactly, so **which of the two is on the
+> terminal block decides this** — and a **DMM diode test across J1:1–J1:2 settles it in
+> 30 seconds**: open both ways is the series pair; ~0.7 V one way and open the other is a bare
+> TVS. The series diode was chosen to stop Schottky leakage stealing coil current, and it
+> happens to keep nanofarads off the load as well.
+>
+> **The frequency tracks the coil, not the driver.** This names the mechanism, and it needs no
+> assumption about any capacitance: the **two nominally identical MOT coils land 8 % apart**
+> (166.7 and 154.2 kHz) across *two different driver models*, two different monitor gains and
+> 2× different setpoints — while the *same* driver model on *different* coils lands
+> **1.5–2.1× apart**. An oscillating monitor buffer has no way to know the coil's inductance,
+> so that hypothesis, which was the leading one here yesterday, is out.
+>
+> **Leading cause: the loop going unstable at the load's own parallel resonance** — the
+> winding against its self-capacitance plus the clamp's 50–150 pF. At parallel resonance the
+> load impedance is *high*, so the pass element can push almost no current there (the 1–3 mA
+> ceilings stand) **but the voltage at LDC swings hard**, and that swing couples into the
+> monitor nodes — I MON worst, because it sits across the sense element at the bottom of the
+> swing. Note the I MON ≫ SET MON asymmetry is the *opposite* of the 58 kHz signature, where
+> SET MON led: a shared-ground disturbance raises both monitors together, something in the
+> sense path does not. So **the oscillation is real, its frequency is real and set by the
+> coil, the LDC swing is real — and the 88 mA is pickup from a voltage, scaled by a constant
+> that only applies to current through the sense element.** The same error as the 368 mA, one
+> layer further in.
+>
+> ⚠️ `final-design.md` calls the reverse-biased clamp "invisible to the circuit". **At DC,
+> yes. At the loop crossover it is 50–150 pF across the coil** — comparable to the winding's
+> own self-capacitance, and enough to set this resonance with it. That sentence needs a
+> frequency qualifier.
+>
+> ⭐ **The model makes three predictions, cheapest first.**
+> 1. **Measure L with an LCR meter.** f₀ = 1/(2π√(LC)) implies 2–5 mH for the bias coil,
+>    9–27 mH for each MOT coil and 25–63 mH for the shim (at C = 40–100 pF). If the measured
+>    values land near those for one common C, the tank is confirmed — **and this project
+>    finally has coil inductances, which nothing in three bench sessions has produced.**
+> 2. **Probe LDC differentially**, alongside I MON. It should be swinging *volts* at
+>    345.8 kHz while I MON claims 88 mA. **If LDC is quiet, this model is wrong** and the
+>    monitor-buffer hypothesis comes back.
+> 3. **Lift one leg of the clamp on one channel** and re-measure. If f₀ moves, the clamp
+>    capacitance is part of the tank. Low current, no fast ramp — that is the protection
+>    coming off.
 >
 > ⚠️ **And no frequency in any of these records can be trusted.** Every trace on both scopes
 > carries a sampling image at exactly **fs/2 − f**, at 26–47 % of the line — which a
@@ -268,7 +309,7 @@ a ground loop in the probe.
 
 | | Fix | Addresses |
 |---|---|---|
-| 0 | **Remove the J5–J2 GND jumper** (power down first — opening a return with coil current flowing kicks, and no clamp is fitted). The pins are internally connected, so nothing is disconnected | the confirmed loop |
+| 0 | **Remove the J5–J2 GND jumper** (power down first — opening a return with coil current flowing kicks; the clamp is fitted, but do not lean on it for this). The pins are internally connected, so nothing is disconnected | the confirmed loop |
 | 0b | **Isolate the BNC bulkhead shells from the case**, or if that is impossible, remove every *other* circuit-ground-to-case wire | multi-point chassis ground |
 | 1 | **Single-point ground.** One star ground for driver, supply, expt ctrl and scope. Lift every redundant return. **Never wire two board GND pins to each other externally** | ground loops (D1) |
 | 2 | **Measure the monitors differentially** — differential probe, or CH1 − CH2 with two matched probes, or a battery-powered scope | common-mode; also safer, since the bench plan already forbids single-ended probing of LDC |

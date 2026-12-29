@@ -18,7 +18,7 @@ Background on the clamp and the monitor: [clamp-sizing-and-imon.md](reference/cl
 
 Two leaded parts in the driver's J1 terminal block: **D1 in series with a TVS, cathode to cathode, across J1:2 (LDA) and J1:1 (LDC)**. Nothing else changes.
 
-- **Normal operation:** LDA sits above LDC, so D1 is reverse-biased and the clamp is invisible to the circuit.
+- **Normal operation:** LDA sits above LDC, so D1 is reverse-biased and the clamp is invisible to the circuit **at DC**. ⚠️ **Not at the loop crossover:** a reverse-biased D1 at the ~2.5 V this clamp actually sees is **50–150 pF across the coil**, comparable to the winding's own self-capacitance, and that is enough to set an LC resonance with it. This is the leading explanation for the 100–346 kHz lines on every I MON — see [analysis/monitor-noise.md](analysis/monitor-noise.md). The series diode is also what keeps the TVS's own **2.5–6.5 nF** off the load: **never substitute a bare TVS**, and re-check the diode test after any work on the terminal block, because a shorted D1 does the same thing by itself.
 - **Turn-off:** the coil pushes LDC up; if it ever reaches the clamp, current freewheels LDC → D1 → TVS → LDA.
 
 In the intended operating mode the clamp **never conducts** — it is fault protection only, and the ramp is done by the setpoint so that I MON stays valid.

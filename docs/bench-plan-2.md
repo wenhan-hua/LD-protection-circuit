@@ -273,13 +273,54 @@ decimated to 5 MS/s, so 58 kHz could in principle be an alias of something much 
 every I MON turned out to carry its own line — 100 / 154 / 167 kHz, and **346 kHz on
 LD5CHA 2 at 335× its floor** — and none of them moved when the grounding was fixed or when a
 clean linear 5 V went in. On LD5CHA 2 the line claims 88 mA, which is **61× more than 3.8 mH
-can pass at 346 kHz from a 12 V rail**, so it is not coil current. The open question is
-whether it is a real loop oscillation or an artefact of the monitor buffer, and **two
-measurements settle it**.
+can pass at 346 kHz from a 12 V rail**, so it is not coil current.
+
+**The frequency tracks the coil**, so the leading explanation is the loop going unstable at
+the **load's own parallel resonance** — the winding against its self-capacitance plus the
+clamp's 50–150 pF. At parallel resonance the load impedance is high, so almost no current
+flows but **LDC swings hard**, and that swing couples into the monitor nodes. The steps below
+test that, cheapest first.
 
 > ⚠️ **LDC must be probed differentially.** Single-ended probing of LDC is forbidden
 > elsewhere in this plan and that still holds. Differential probe, or CH1 − CH2 with two
 > matched probes, or a battery-powered scope.
+
+### C7-0 — Two things to read off the terminal block first *(5 minutes, no power)*
+
+Power down. These decide which version of the problem you have, and both were being
+*assumed* rather than measured.
+
+**1. Is `D1` in series with the TVS, or is the TVS bare?** DMM on diode test, across
+J1:1 (LDC) – J1:2 (LDA), both polarities.
+
+| reading | meaning |
+|---|---|
+| **open both ways** | `D1` + TVS in series, as designed. Clamp contributes **50–150 pF** |
+| ~0.7 V one way, open the other | a **bare TVS**. Clamp contributes **2.5–6.5 nF** |
+
+- [ ] Result: ______________
+
+> This is the whole ballgame for the 88 mA. A bare 2.5–6.5 nF TVS carries **78 mA at 12 V**
+> at 346 kHz and would account for the line almost exactly; the series pair carries 1–3 mA
+> and cannot. Repeat this test after **any** work on the terminal block — a shorted `D1`
+> looks the same as a bare TVS.
+
+**2. Measure L on every coil with an LCR meter** (1 kHz and 10 kHz if it offers both).
+**No coil inductance has ever been measured in this project**, and the resonance model
+predicts specific values:
+
+| coil | f₀ observed | predicted L at C = 50 / 100 / 150 pF | measured L |
+|---|---|---|---|
+| along-cell shim | 100.0 kHz | 50.7 / 25.3 / 16.9 mH | ______ |
+| 3D MOT top | 154.2 kHz | 21.3 / 10.7 / 7.1 mH | ______ |
+| 3D MOT bottom | 166.7 kHz | 18.2 / 9.1 / 6.1 mH | ______ |
+| **small bias coil** | **345.8 kHz** | **4.2 / 2.1 / 1.4 mH** | ______ |
+
+- [ ] The four land near one common C → **the LC tank is confirmed**, and C7a–C7c follow
+- [ ] They do not → the resonance model is dead; go straight to C7a
+
+> Also record **R** for each coil while the meter is on it. R has never been measured either,
+> and it is the input to compliance headroom (A3) and to the TVS standoff choice.
 
 ### C7a — LDC and I MON at the same time *(the decider, 10 minutes)*
 
@@ -297,7 +338,21 @@ measurements settle it**.
 - [ ] **LDC quiet, I MON swings** → the oscillation is **downstream of the sense element**,
       i.e. in the monitor buffer. The control loop and the field are both fine. Go to C7b.
 
+### C7a-2 — Lift one leg of the clamp *(decisive for the tank, protection comes off)*
+
+Only at **low current with no fast ramp** — this is the flyback protection temporarily
+removed, and the LDC pin has no published maximum rating.
+
+- [ ] f₀ moves when the clamp is lifted → the clamp capacitance is part of the tank
+- [ ] f₀ unchanged → the tank is the winding's own self-capacitance, and the clamp is
+      innocent
+
 ### C7b — Is the monitor buffer driving its cable into oscillation? *(cheap, safe)*
+
+> Demoted 2026-12-29. The frequency tracks the **coil** — two nominally identical MOT coils
+> land 8 % apart on two different driver models, while one driver model on different coils
+> lands 1.5–2.1× apart — and a monitor buffer cannot know the coil's inductance. Keep this
+> step only if C7a shows **LDC quiet**.
 
 An op-amp buffer with no series isolation resistor, driving a BNC bulkhead, several metres of
 coax and a probe (200–500 pF), can limit-cycle; the frequency follows that amplifier's
