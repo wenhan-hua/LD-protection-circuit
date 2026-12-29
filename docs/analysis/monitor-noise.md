@@ -19,7 +19,51 @@ Measured 2026-12-23. Data, script and figures:
 > already showed it at 166.7 kHz, buried under the 58 kHz. It is at a different frequency on
 > each unit, so it is not a shared external clock, and a clean 5 V supply does not touch it.
 >
-> Full write-up and caveats (2.0 mV quantisation, possible aliasing, scope confound):
+> ### 🔴 That line is a family, not one fault — and it is not current
+>
+> **Every I MON on every driver carries its own line, at its own frequency.** This is the
+> finding that reframes the 346 kHz on LD5CHA 2 — it is not a unique hardware fault, it is
+> the same phenomenon 12–15× larger:
+>
+> | coil | driver | I MON line | ÷ floor | SET MON | I / SET |
+> |---|---|---|---|---|---|
+> | along-cell shim | LD10CHA 1 | 100.0 kHz | 7.1× | 0.016 mV | 111× |
+> | **small bias coil** | **LD5CHA 2** | **345.8 kHz** | **335×** | 4.771 mV | 9.2× |
+> | 3D MOT bottom | LD5CHA 1 | 166.7 kHz | 20.6× | 0.256 mV | 14.1× |
+> | 3D MOT top | LD10CHA 2 | 154.2 kHz | 19.1× | 0.038 mV | 79.0× |
+>
+> **Nothing moves any of them.** The grounding fix that removed the 58 kHz entirely did not
+> touch these. LD10CHA 2 reads 154.2 kHz **with a clean linear 5 V** (28.9× floor) and
+> 154.2 kHz without it (19.1×). LD10CHA 1 reads 100.0 kHz in both sessions. Per-unit
+> frequency, repeatable across sessions and scopes, **immune to both the grounding fix and
+> a clean supply** — so neither the supply nor the ground is the source.
+>
+> **It is not current.** LD5CHA 2's line claims 88 mA at 2 A/V; pushing that through 3.8 mH
+> at 346 kHz needs **728 V** across the winding against a 12 V rail, and no bypass exists —
+> 3.4 nF would be needed and the node carries 100–400 pF, with **no clamp fitted**. Note the
+> I MON ≫ SET MON asymmetry is the *opposite* of the 58 kHz signature, where SET MON led: a
+> shared-ground disturbance raises both monitors together, something in the sense path does
+> not. **Leading cause: the I MON buffer limit-cycling into cable capacitance** — an op-amp
+> with no series isolation resistor driving a BNC bulkhead, several metres of coax and a
+> probe. The frequency then follows that amplifier's gain-bandwidth against its load, which
+> is per-unit and indifferent to supply and ground.
+>
+> ⭐ **The deciding test, ten minutes:** probe **LDC and I MON simultaneously, LDC
+> differentially**. A real loop oscillation must put a real voltage swing on LDC. **Quiet
+> LDC + 88 mV on I MON ⇒ the oscillation is downstream of the sense element.**
+>
+> ⚠️ **And no frequency in any of these records can be trusted.** Every trace on both scopes
+> carries a sampling image at exactly **fs/2 − f**, at 26–47 % of the line — which a
+> correctly sampled real tone cannot produce, and which harmonics do not explain
+> (2154.2 / 345.8 = 6.23). The true lines could be at 2.154 MHz or above. This applies
+> retroactively to the 58 kHz too, whose true frequency is now permanently unrecoverable
+> from the 2026-12-23 records. **One single-shot capture at full sample rate settles it.**
+>
+> Worked through in
+> [measurements/2026-12-28-final-characterization/analyze_imon_lines.py](../../measurements/2026-12-28-final-characterization/analyze_imon_lines.py)
+> → [outputs/imon-lines.txt](../../measurements/2026-12-28-final-characterization/outputs/imon-lines.txt).
+>
+> Full write-up and caveats (4.0 mV quantisation, confirmed aliasing, scope confound):
 > **[measurements/2026-12-28-grounding-fix/](../../measurements/2026-12-28-grounding-fix/)**.
 >
 > **Confirmed on all four coils, 2026-12-28.** The final characterisation drove 3D MOT top,

@@ -1,5 +1,12 @@
 # Bench Plan 2 — the 58 kHz noise and the undrivable coil
 
+> **Status 2026-12-28.** Parts A and B are done and both faults are closed — the undrivable
+> coil was scratched enamel shorting turns, and the 58 kHz was a ground loop, cured by bonding
+> earth to J1:4 only. **Part C is superseded by [C7](#c7--the-i-mon-line-is-it-current-at-all-the-2026-12-28-follow-up)**,
+> which is the live question: every I MON carries its own line (100 / 154 / 167 / 346 kHz),
+> none of them is coil current, and none of them moved when the grounding or the supply was
+> fixed.
+
 **Date written:** 2026-12-26 · **Est. time:** 2 hours · **Status:** ready to run
 **Supersedes:** [bench-plan.md](bench-plan.md), whose Steps 4 and 6 are done — the supply
 was the fault. Its **Step 2 (measure the coil resistance) was never run and is repeated
@@ -259,6 +266,97 @@ decimated to 5 MS/s, so 58 kHz could in principle be an alias of something much 
 
 > The ring frequency names *which* loop is resonating. The rise time says how much
 > bandwidth any cure has to cover.
+
+## C7 — ⭐ The I MON line: is it current at all? *(the 2026-12-28 follow-up)*
+
+**This supersedes C5 as the highest-value capture in this plan.** The 58 kHz is closed, but
+every I MON turned out to carry its own line — 100 / 154 / 167 kHz, and **346 kHz on
+LD5CHA 2 at 335× its floor** — and none of them moved when the grounding was fixed or when a
+clean linear 5 V went in. On LD5CHA 2 the line claims 88 mA, which is **61× more than 3.8 mH
+can pass at 346 kHz from a 12 V rail**, so it is not coil current. The open question is
+whether it is a real loop oscillation or an artefact of the monitor buffer, and **two
+measurements settle it**.
+
+> ⚠️ **LDC must be probed differentially.** Single-ended probing of LDC is forbidden
+> elsewhere in this plan and that still holds. Differential probe, or CH1 − CH2 with two
+> matched probes, or a battery-powered scope.
+
+### C7a — LDC and I MON at the same time *(the decider, 10 minutes)*
+
+1. LD5CHA 2 at its 598 mA setpoint, bias coil connected.
+2. CH1/CH2 differential across **LDC**, CH3 on **I MON**, CH4 on **SET MON**.
+3. Same timebase as the 12-28 records so the numbers compare, then repeat at 200 ns/div.
+
+| Quantity | Value |
+|---|---|
+| I MON amplitude at the line | ______ mV |
+| **LDC amplitude at the same frequency** | ______ mV |
+| Phase between them | ______ ° |
+
+- [ ] **LDC swings too** → the regulation loop really is oscillating. Go to C7c.
+- [ ] **LDC quiet, I MON swings** → the oscillation is **downstream of the sense element**,
+      i.e. in the monitor buffer. The control loop and the field are both fine. Go to C7b.
+
+### C7b — Is the monitor buffer driving its cable into oscillation? *(cheap, safe)*
+
+An op-amp buffer with no series isolation resistor, driving a BNC bulkhead, several metres of
+coax and a probe (200–500 pF), can limit-cycle; the frequency follows that amplifier's
+gain-bandwidth against its load, which is why it differs per unit and ignores the supply.
+
+1. **100 Ω – 1 kΩ in series with the I MON pin at the driver**, then re-measure.
+2. Or read the pin **directly with a 10× probe, no coax at all**.
+
+- [ ] The line collapses → confirmed. Fit the series resistor permanently.
+
+> This is safe in a way filtering is not: it is entirely **outside the control loop**. The
+> standing warning about capacitors across the coil does not apply here.
+
+### C7c — Only if LDC really swings: it is compensation
+
+1. Compare the **replaced MOSFET's part number** against the original — different C_iss or
+   g_fs moves the loop crossover the compensation was designed around.
+2. Check the **gate-drive lead length and layout**.
+3. Sweep **setpoint and temperature** — a marginal loop moves.
+
+> Control case: **LD5CHA 1 had the same MOSFET repair and sits at 0.3× floor** at 345.8 kHz,
+> so the repair is not automatically fatal.
+
+### C7d — Settle the frequency, once, for every line in the project
+
+Every trace in both 12-28 records carries a sampling image at exactly **fs/2 − f**, at
+26–47 % of the line — which a correctly sampled real tone cannot produce. **So no frequency
+in any record so far is trustworthy**, including the 58 kHz.
+
+1. **Single shot, full memory, maximum sample rate, no screen decimation** (≥ 20 MS/s).
+2. Read the scope's **hardware frequency counter**, which does not go through the decimation.
+
+| Quantity | Value |
+|---|---|
+| Line frequency, undecimated FFT | ______ kHz |
+| Hardware counter | ______ kHz |
+| Image at fs/2 − f still present? | ______ |
+
+- [ ] Same frequency as before → real. Different → it was an alias all along.
+
+### C7e — Swap test, the method that already worked once
+
+Move the bias coil to LD5CHA 1 and a quiet coil onto LD5CHA 2.
+
+- [ ] The line follows the **driver** → the load and the wiring are both out. (The winding
+      already passes continuity with no short, and the loop holds 597.5 mA against a 598 mA
+      setpoint, so this is a confirmation rather than a discovery.)
+- [ ] The line follows the **coil** → unexpected; stop and re-think.
+
+### C7f — Before the clamp goes in
+
+A `1.5KE`-series TVS carries roughly **1–5 nF** of junction capacitance — **90–460 Ω across
+the coil at 346 kHz**. That is precisely the nanofarad bypass that does **not** exist today,
+and the only path by which any of these lines could become real current.
+
+- [ ] Record the I MON spectrum **immediately before and immediately after** fitting the clamp
+      on the first channel, at the same setpoint and timebase.
+
+---
 
 ## C6 — Cures, cheapest first
 

@@ -1,0 +1,137 @@
+==============================================================================
+1.  CAN THE 346 kHz BE CURRENT?  NO -- BY 61x, AND NOTHING BYPASSES IT
+==============================================================================
+I MON on LD5CHA 2 reads 44.10 mV amplitude at 2 A/V, i.e. 88.2 mA.  To push
+that through an inductor you need V = I*omega*L:
+
+inductance                        |Z| at 346 kHz    max ripple  claim / ceiling
+------------------------------------------------------------------------------
+   0.38 mH  smallest in the lab          826 ohm      14.53 mA               6x
+   3.80 mH  rectangular estimate        8256 ohm       1.45 mA              61x
+   5.80 mH  oval estimate              12602 ohm       0.95 mA              93x
+------------------------------------------------------------------------------
+  To carry 88.2 mA through 3.8 mH needs 728 V across the winding.
+  The rail is 12 V.  It is not current in the coil.
+
+The obvious escape is "through a parasitic capacitance instead".  Cost it:
+
+path                                     C  |Z| at 346 kHz  at a FULL 12 V swing
+------------------------------------------------------------------------------
+coil self-capacitance               100 pF       4603 ohm              2.61 mA
+4 m of coax                         400 pF       1151 ohm             10.43 mA
+a fat TVS, if one were fitted      5000 pF         92 ohm            130.36 mA
+NEEDED for 88.2 mA                 3.4 nF        136 ohm              88.2 mA
+------------------------------------------------------------------------------
+  3.4 nF is 10-30x more capacitance than exists on that node, and it would
+  need the LDC node swinging the entire rail at 346 kHz.  Decisively: NO
+  CLAMP IS FITTED (docs/analysis/monitor-noise.md), so the one component that
+  could supply nanofarads is not in the circuit.  The 88 mA is not current
+  through the winding, not through a bypass, not anywhere.
+
+  >> This retracts the explanation in analyze_final.py / README section 5,
+     which attributed the line to real current circulating through the
+     winding's parasitic capacitance.  That path is three orders of
+     magnitude too small.
+
+  FORWARD WARNING: a 1.5KE-series TVS carries roughly 1-5 nF.  At 346 kHz
+  that is 90-460 ohm straight across the coil -- the nanofarad bypass that
+  does NOT exist today and that is the only way this could ever become real
+  current.  Measure the loop before and after the clamp goes in.
+
+==============================================================================
+2.  IS 346 kHz EVEN THE REAL FREQUENCY?  THESE RECORDS CANNOT SAY
+==============================================================================
+A correctly sampled real tone puts nothing at fs/2 - f.  An interleaved or
+sample-dropping acquisition does.  Every channel, both scopes:
+
+     driver   I MON line   mirror at fs/2-f    mirror   / line   x floor
+------------------------------------------------------------------------------
+  LD10CHA 1     100.0 kHz        2400.0 kHz    0.83 mV    0.470      3.3x
+   LD5CHA 2     345.8 kHz        2154.2 kHz   11.48 mV    0.260     87.2x
+   LD5CHA 1     166.7 kHz        2333.3 kHz    1.02 mV    0.282      5.8x
+  LD10CHA 2     154.2 kHz        2345.8 kHz    1.07 mV    0.355      6.8x
+------------------------------------------------------------------------------
+  Present on all 4 channels at 0.26-0.47 of the line -- far too large
+  for a well-behaved converter, and harmonics do not land there either
+  (2154.2 / 345.8 = 6.23, not an integer).  So the true line could be
+  346 kHz, or 2.154 MHz, or an alias at 4.654 / 5.346 MHz, and this record
+  cannot distinguish them.  The same caveat retroactively applies to the
+  58 kHz, whose true frequency is now permanently unrecoverable from the
+  2026-12-23 records.
+
+  FIX: one single-shot capture at full sample rate, no screen decimation
+  (>= 20 MS/s, ideally undecimated).  If the line moves, it was an alias.
+
+==============================================================================
+3.  EVERY I MON HAS ITS OWN LINE, AT ITS OWN FREQUENCY, PER UNIT
+==============================================================================
+             coil     driver   I MON line      amp  x floor   SET MON  I / SET    claims
+------------------------------------------------------------------------------
+  along-cell shim  LD10CHA 1     100.0 kHz   1.77 mV     7.1x   0.016 mV   111.1x     7.1 mA
+  small bias coil   LD5CHA 2     345.8 kHz  44.10 mV   334.8x   4.771 mV     9.2x    88.2 mA
+    3D MOT bottom   LD5CHA 1     166.7 kHz   3.60 mV    20.6x   0.256 mV    14.1x     7.2 mA
+       3D MOT top  LD10CHA 2     154.2 kHz   3.00 mV    19.1x   0.038 mV    79.0x    12.0 mA
+------------------------------------------------------------------------------
+  Four units, four different frequencies, and on every one of them I MON is
+  9-111x larger than SET MON.  A disturbance on the shared ground raises both
+  monitors together -- that is what the 58 kHz did, and there SET MON LED.
+  LD5CHA 2 is not a different phenomenon, it is the same one 12-15x larger:
+  big enough to crosstalk onto its own SET MON, which is why its I/SET ratio
+  is 9x rather than 79x.
+
+Does any of it move when the supply or the grounding changes?
+                                          file  channel        line   x floor
+------------------------------------------------------------------------------
+      LD10CHA1_zoomed_in_scan_data_adapter.csv    CH1_V   1904.2 kHz      4.0x
+      LD10CHA1_zoomed_in_scan_data_adapter.csv    CH2_V    100.0 kHz      8.8x
+      LD10CHA2_zoomed_in_scan_data_clean5V.csv    CH3_V   1541.7 kHz      4.5x
+      LD10CHA2_zoomed_in_scan_data_clean5V.csv    CH4_V    154.2 kHz     28.9x
+------------------------------------------------------------------------------
+  LD10CHA 1 reads 100.0 kHz in that session and 100.0 kHz in this one.
+  LD10CHA 2 reads 154.2 kHz with a CLEAN LINEAR 5 V (28.9x floor) and
+  154.2 kHz without it (19.1x).  The grounding fix removed the 58 kHz
+  completely and did not touch either line.
+
+  So: per-unit frequency, repeatable across sessions and across scopes,
+  immune to both the grounding fix and a clean linear supply, and 9-111x
+  larger on the sense monitor than on the command monitor.  That is not
+  environmental and it is not a ground loop.  It is intrinsic to each
+  unit's own monitor path.
+
+==============================================================================
+4.  WHAT IT MOST LIKELY IS, AND THE ONE TEST THAT DECIDES
+==============================================================================
+
+LEADING: the I MON buffer limit-cycling into cable capacitance.  An op-amp
+buffer with no series isolation resistor, driving a BNC bulkhead, a few metres
+of coax and a probe (200-500 pF), can oscillate.  The frequency is set by that
+amplifier's gain-bandwidth against the load, so it differs per unit, and it is
+indifferent to the supply and to the ground.  Every observation above fits.
+
+  The trap this sets is the same one the 58 kHz set.  2 A/V is a calibration of
+  the SENSE PATH.  Anything generated downstream of the sense element -- in the
+  buffer, on the monitor pin, in the cable -- is not current, and multiplying it
+  by 2 A/V yields a number in amps that is not a current.
+
+STILL OPEN: the regulation loop really oscillating and coupling into both
+monitor buffers.  Not excluded, and it has one signature nobody has measured.
+
+  THE DECIDING TEST: probe LDC and I MON at the same time, LDC DIFFERENTIALLY
+  (the bench plan forbids single-ended probing of LDC).  A real loop oscillation
+  MUST put a real voltage swing on LDC.  Quiet LDC + 88 mV on I MON means the
+  oscillation is downstream of the sense element, i.e. the buffer.
+
+NOT the cause, each ruled out by evidence rather than argument:
+  * the supply       -- a clean linear 5 V changes nothing (section 3)
+  * the grounding    -- the fix that killed the 58 kHz did not touch this
+  * the load         -- the bias winding now passes continuity with no short,
+                        and the loop holds 597.5 mA against a 598 mA setpoint
+  * the MOSFET swap  -- LD5CHA 1 had its MOSFET replaced too and sits at 0.3x
+                        floor at 345.8 kHz
+  * the environment  -- the other seven traces read 0.2-1.2x floor there, across
+                        two scopes and three other drivers
+
+WHAT IT COSTS: nothing in field terms.  Even the absolute ceiling is 1.45 mA out
+of 598 mA = 0.24 %, before any eddy-current shielding.  What it costs is the same
+thing the 58 kHz cost -- the monitors are not trustworthy on that channel.
+

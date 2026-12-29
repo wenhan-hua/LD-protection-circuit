@@ -20,7 +20,8 @@ Two things were needed:
 
 A design for (1) and (2) is complete. Commissioning raised **three separate problems**, and
 as of 2026-12-28 **all three are closed** — the supply, the ground loop and the undrivable
-coil. One new fault took their place: **LD5CHA 2 oscillates at 346 kHz**. See §5.
+coil. One new fault took their place: **a per-unit line on every I MON**, worst by 12–15× on
+LD5CHA 2, which is **not coil current**. See §5.
 
 ---
 
@@ -171,8 +172,9 @@ once the control electronics were accounted for, and its regulation loop could n
 follow nor sink the di/dt at the edges — which is exactly why the distortion sat on the
 edges and not at the peaks. H1 (compliance saturation) was carried forward as the leading
 explanation for the undrivable coil and turned out to be **wrong** — the cause was shorted
-turns. H3 (loop instability) was untested then and has since turned up for real, on a
-different driver: the 346 kHz limit cycle below.
+turns. H3 (loop instability) was untested then and is **still untested** — the 346 kHz line
+below looked like it at first, but it is not current, so whether any loop is oscillating is
+exactly the open question.
 
 > ⚠️ The wall adapter must not come back, for any coil.
 
@@ -228,21 +230,62 @@ supply into CC just as well, and it is internal to the load, which is exactly wh
 drivers changed nothing. **Next time, check continuity turn-to-turn first** — cheaper, and it
 discriminates.
 
-### 🔴 Open — LD5CHA 2 oscillates at 346 kHz
+### 🔴 Open — a per-unit line on every I MON, worst on LD5CHA 2
 
-Found by the final characterisation, and the only thing in that dataset that is actually
-broken: a **346 kHz limit cycle at 320× its own noise floor**, 99 % of the channel's noise
-power. It appeared only *after* the bias-coil winding was repaired and the coil could be
-driven at all, so it was hidden behind the earlier fault.
+Found by the final characterisation and then reframed by a second pass over the same data
+([analyze_imon_lines.py](../measurements/2026-12-28-final-characterization/analyze_imon_lines.py)).
+**Every I MON carries its own line at its own frequency**, and LD5CHA 2's is 12–15× the worst:
 
-**It is a driver fault, not a field problem.** I MON reports 88 mA peak at 346 kHz; the
-inductive ceiling for a real bias coil puts the actual current at **≲1 mA**, so the monitor
-is again reporting something that is not current. For a clock qubit that is harmless; for a
-**first-order field-sensitive** transition it is 0.02–0.1 rad — which is itself an argument
-for running on the clock transition.
+| coil | driver | I MON line | ÷ floor | SET MON | I / SET |
+|---|---|---|---|---|---|
+| along-cell shim | LD10CHA 1 | 100.0 kHz | 7.1× | 0.016 mV | 111× |
+| **small bias coil** | **LD5CHA 2** | **345.8 kHz** | **335×** | 4.771 mV | 9.2× |
+| 3D MOT bottom | LD5CHA 1 | 166.7 kHz | 20.6× | 0.256 mV | 14.1× |
+| 3D MOT top | LD10CHA 2 | 154.2 kHz | 19.1× | 0.038 mV | 79.0× |
 
-It still needs fixing: a 320× limit cycle is an uncompensated loop, it dissipates real power,
-and a driver that oscillates at one setpoint and temperature will do it at others.
+**It is not current.** I MON on LD5CHA 2 claims 88 mA; pushing that through 3.8 mH at
+346 kHz needs **728 V** across the winding against a 12 V rail — **61× over the ceiling**.
+The obvious escape, real current through a parasitic bypass, needs **3.4 nF** where the node
+carries 100–400 pF, and **no clamp is fitted**. So the 88 mA is not current in the winding,
+not through a bypass, not anywhere. *(This retracts the first write-up of the finding, which
+attributed it to current circulating through the winding's parasitic capacitance.)*
+
+**Nothing in the lab moves it.** Immune to the grounding fix that killed the 58 kHz
+completely, and immune to a clean linear 5 V — LD10CHA 2 reads 154.2 kHz with it (28.9×
+floor) and 154.2 kHz without (19.1×). The load is out too: the bias winding now passes
+continuity with no short, and the loop holds **597.5 mA against a 598 mA setpoint**. And the
+MOSFET swap is out: **LD5CHA 1 had the same repair and sits at 0.3× floor** at 345.8 kHz.
+
+**Leading cause: the I MON buffer limit-cycling into cable capacitance** — an op-amp with no
+series isolation resistor driving a BNC bulkhead, several metres of coax and a probe
+(200–500 pF). The frequency then follows that amplifier's gain-bandwidth against its load,
+which is per-unit and indifferent to supply and ground. Note that **I MON ≫ SET MON is the
+opposite of the 58 kHz signature**, where SET MON led: a shared-ground disturbance raises
+both monitors together, something in the sense path does not.
+
+> **The same trap as the 368 mA.** 2 A/V calibrates the **sense path**. Anything generated
+> downstream of the sense element — in the buffer, on the monitor pin, in the cable — is not
+> current, and multiplying it by 2 A/V gives a number in amps that is not a current.
+
+⭐ **The deciding test, ten minutes:** probe **LDC and I MON simultaneously, LDC
+differentially**. A real loop oscillation must put a real voltage swing on LDC. **Quiet LDC
++ 88 mV on I MON ⇒ the oscillation is downstream of the sense element.** Only if LDC really
+swings is this a compensation problem.
+
+> ⚠️ **No frequency in any of these records can be trusted.** Every trace on both scopes
+> carries a sampling image at exactly **fs/2 − f**, at 26–47 % of the line, which a correctly
+> sampled real tone cannot produce and harmonics do not explain. The true lines could be at
+> 2.154 MHz or above. **This applies retroactively to the 58 kHz** — its true frequency is
+> permanently unrecoverable from the 2026-12-23 records. One single-shot capture at full
+> sample rate, no screen decimation, settles it for good.
+
+> 🔮 **Before the clamp goes in, measure the loop with and without it.** A `1.5KE` TVS adds
+> **1–5 nF** across the coil — 90–460 Ω at 346 kHz, which is precisely the nanofarad bypass
+> that does not exist today and the only path by which any of this could become real current.
+
+**What it costs: nothing in field terms.** Even the absolute ceiling is 1.45 mA out of
+598 mA = **0.24 %**, before eddy-current shielding. What it costs is what the 58 kHz cost —
+the monitors are not trustworthy on that channel.
 → [measurements/2026-12-28-final-characterization/](../measurements/2026-12-28-final-characterization/)
 
 ### ⚠️ Still unmeasured after three bench sessions
@@ -266,7 +309,10 @@ Mistakes found and fixed. Recorded so nobody acts on the superseded numbers.
 | 2026-12-22 | L = 0.38 mH | **≈3.8 / 5.8 mH** | Ramp times scale with L: the designed 96 µs becomes ≈0.9–1.5 ms |
 | earlier | Compared method A at 8 V vs B at 12 V | Compared at a common rail | At equal V+ both give identical peak LDC and identical total heat. The series resistor's apparent advantage was an artifact |
 | earlier | Claimed 1.5KE6.8A leakage disqualified it | Retracted | D1 blocks in steady state, so there is no leakage at all. The real reason to prefer the 10 V part is its higher standoff |
-| 2026-12-26 | 11 Hz distortion cause **unknown**, three live hypotheses | **H2 — supply sag, confirmed** | Bench supplies fixed it. H1 was carried forward for the undrivable coil and is now **excluded** — shorted turns, 2026-12-28. H3 turned up on LD5CHA 2 as a 346 kHz limit cycle |
+| 2026-12-26 | 11 Hz distortion cause **unknown**, three live hypotheses | **H2 — supply sag, confirmed** | Bench supplies fixed it. H1 was carried forward for the undrivable coil and is now **excluded** — shorted turns, 2026-12-28. H3 is **still untested**: the 346 kHz line resembles it but is not current |
+| 2026-12-28 | 346 kHz on LD5CHA 2 is "a loop oscillation seen by the sense resistor, current circulating through the winding's parasitic capacitance" | **Retracted — it is not current anywhere** | 88 mA through 3.8 mH at 346 kHz needs 728 V against a 12 V rail, and the bypass needs 3.4 nF where the node carries 100–400 pF with **no clamp fitted**. The parasitic path is three orders of magnitude short. See §5 |
+| 2026-12-28 | 346 kHz treated as a frequency | **Unverifiable from these records** | Every trace on both scopes carries a sampling image at fs/2 − f at 26–47 % of the line. The true line may be at 2.154 MHz or above — and the same now applies retroactively to the 58 kHz |
+| 2026-12-28 | LD5CHA 2 framed as a one-off hardware fault | **It is a family** | Every I MON carries its own line — 100 / 154 / 167 / 346 kHz, one per unit, surviving both the grounding fix and a clean linear 5 V. LD5CHA 2 is the same thing 12–15× larger |
 | 2026-12-26 | Bench note: the undrivable coil has "inductance too high" | **Inductance cannot cause loss of DC control** | At DC an inductor is a short; even 1 H settles in 100 ms at 10 V. Chasing it means rewinding a coil that is probably fine. See [analysis/undrivable-coil.md](analysis/undrivable-coil.md) |
 | 2026-12-26 | 58 kHz on I MON read as ≈368 mA of current ripple | **Not current at all** | The coil is 1.38 kΩ at 58 kHz; the physical ceiling from a 12 V rail is 8.7 mA. SET MON, which carries no current, shows it larger still. See [analysis/monitor-noise.md](analysis/monitor-noise.md) |
 | 2026-12-27 | Claimed the bias coil was tested differently from the coils that work | **Retracted — every coil got the same −1→+1 V sweep** | Written before the bench confirmed it. The unipolar point still stands on its own (all monitors are specified "range 0 to 2.5 V", so a negative command cannot be executed) but it is not what singles out this coil |
