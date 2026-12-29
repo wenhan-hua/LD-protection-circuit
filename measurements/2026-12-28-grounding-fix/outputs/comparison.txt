@@ -1,0 +1,73 @@
+================================================================================
+                       2026-12-28   THREE CONFIGURATIONS                        
+================================================================================
+
+  case 1  LD10CHA 1  PE on J5 GND · adapter 5 V         scope 10.0.0.21
+  case 2  LD10CHA 2  PE on J1:4 only · adapter 5 V      scope 10.0.0.23
+  case 3  LD10CHA 2  PE on J1:4 only · clean 5 V        scope 10.0.0.23
+
+  Record: 1200 pts, fs = 200 Hz, Nyquist = 100 Hz, span 6.0 s. Square-wave toggle on MOD INPUT.
+
+--------------------------------------------------------------------------------
+CHANNEL IDENTIFICATION  (zero-clamp signature, not the bench note)
+                                           low      high   role
+  case 1  CH1                            -0.180 V   +0.297 V   SET MON  (follows command < 0)
+  case 1  CH2                            +0.003 V   +0.308 V   I MON    (clamps at 0: cannot sink)
+  case 2  CH3                            -0.180 V   +0.292 V   SET MON  (follows command < 0)
+  case 2  CH4                            +0.000 V   +0.304 V   I MON    (clamps at 0: cannot sink)
+  case 3  CH3                            -0.181 V   +0.290 V   SET MON  (follows command < 0)
+  case 3  CH4                            +0.000 V   +0.308 V   I MON    (clamps at 0: cannot sink)
+
+  !! The note says SET MON and I MON were SWAPPED between case 2 and case 3.
+     The data says they were not: CH3 is SET MON in BOTH runs. So 'CH3 is still
+     noisy' is simply 'SET MON is still the noisier signal' -- the swap control
+     never actually ran, and nothing here implicates a bad BNC cable.
+
+================================================================================
+NOISE  (rms of the residual after removing the square wave)
+================================================================================
+  configuration                            SET MON       I MON    combined
+  ------------------------------------------------------------------------
+  case 1  PE on J5 GND · adapter 5 V       57.99 mV    76.20 mV    95.75 mV
+  case 2  PE on J1:4 only · adapter 5 V    34.03 mV    13.92 mV    36.76 mV
+  case 3  PE on J1:4 only · clean 5 V      23.12 mV    10.89 mV    25.56 mV
+
+  improvement vs case 1                    SET MON       I MON    combined
+  ------------------------------------------------------------------------
+  case 2                                     1.70x      5.47x      2.60x
+  case 3                                     2.51x      7.00x      3.75x
+
+  step-by-step, what each change bought on its own:
+    grounding  (1 -> 2): SET MON 1.70x   I MON 5.47x   combined 2.60x
+    clean 5 V  (2 -> 3): SET MON 1.47x   I MON 1.28x   combined 1.44x
+
+  as apparent current on I MON (x 4 A/V):
+    case 1:    305 mA rms   ( 1192 mA pk-pk)
+    case 2:     56 mA rms   (  315 mA pk-pk)
+    case 3:     44 mA rms   (  280 mA pk-pk)
+
+================================================================================
+IS IT STILL COMMON MODE?   SET MON vs I MON, same scope, simultaneous
+================================================================================
+  case 1  r = +0.242    SET/I noise ratio = 0.76
+  case 2  r = +0.023    SET/I noise ratio = 2.44
+  case 3  r = +0.088    SET/I noise ratio = 2.12
+
+  A shared-ground disturbance lands on both pins at once and drives r up.
+  It is gone after the grounding change and stays gone.
+
+================================================================================
+WHERE THE REMAINING NOISE SITS
+================================================================================
+  case 1  PE on J5 GND · adapter 5 V
+    SET MON  50-100 Hz holds 81.1% of noise power | mains 55-65 Hz 15.0% | peak line  72.7 Hz
+    I MON    50-100 Hz holds 83.4% of noise power | mains 55-65 Hz 10.5% | peak line  89.1 Hz
+  case 2  PE on J1:4 only · adapter 5 V
+    SET MON  50-100 Hz holds 83.0% of noise power | mains 55-65 Hz 11.9% | peak line  99.6 Hz
+    I MON    50-100 Hz holds 85.5% of noise power | mains 55-65 Hz  6.8% | peak line 100.0 Hz
+  case 3  PE on J1:4 only · clean 5 V
+    SET MON  50-100 Hz holds 83.2% of noise power | mains 55-65 Hz 11.1% | peak line  99.2 Hz
+    I MON    50-100 Hz holds 82.8% of noise power | mains 55-65 Hz  5.7% | peak line 100.0 Hz
+
+  Power piled against Nyquist = content above 100 Hz folding down. At fs = 200 Hz
+  the 58 kHz train is 580x over Nyquist: invisible here, neither confirmed nor ruled out.

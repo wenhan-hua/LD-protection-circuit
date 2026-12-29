@@ -1,0 +1,69 @@
+====================================================================================
+   2026-12-28  20 us/div CAPTURES  —  5 MS/s, 239.8 us, same format as 2026-12-23   
+====================================================================================
+
+------------------------------------------------------------------------------------
+1.  IS THE 58 kHz STILL THERE?    spectral amplitude at 57.5 kHz vs the broadband floor
+------------------------------------------------------------------------------------
+  trace                                    A@57.5kHz      floor    ratio   verdict
+  12-23 before  SET MON                      1.121 mV   0.2681 mV     4.2x   LINE PRESENT
+  12-23 before  I MON                        0.164 mV   0.1423 mV     1.2x   at the floor — GONE
+  adapter 5 V  SET MON                       0.099 mV   0.1015 mV     1.0x   at the floor — GONE
+  adapter 5 V  I MON                         0.091 mV   0.1175 mV     0.8x   at the floor — GONE
+  clean 5 V  SET MON                         0.040 mV   0.0539 mV     0.7x   at the floor — GONE
+  clean 5 V  I MON                           0.039 mV   0.0690 mV     0.6x   at the floor — GONE
+
+  On 2026-12-23 the 57.5 kHz line stood 4.2x above the floor on SET MON and every
+  trace locked to the same rate within 0.9 %. In both 12-28 captures the amplitude
+  at 57.5 kHz is 0.6-1.0x the floor — i.e. there is no line there any more, on
+  either unit, with either supply.  **The 58 kHz clock is gone, and the grounding
+  change is what removed it: it is already absent with the adapter still fitted.**
+
+------------------------------------------------------------------------------------
+2.  HOW BIG IS THE NOISE NOW?
+------------------------------------------------------------------------------------
+  trace                                      pk-pk       rms     LSB  rms/LSB  levels
+  12-23 before  SET MON                     92.0 mV   12.27 mV   4.0 mV     3.1      24
+  12-23 before  I MON                       40.0 mV    6.26 mV   4.0 mV     1.6      11
+  adapter 5 V  SET MON                      26.0 mV    4.42 mV   2.0 mV     2.2      14
+  adapter 5 V  I MON                        24.0 mV    4.35 mV   2.0 mV     2.2      13
+  clean 5 V  SET MON                        14.0 mV    2.19 mV   2.0 mV     1.1       8
+  clean 5 V  I MON                          16.0 mV    4.48 mV   2.0 mV     2.2       9
+
+  SET MON:  pk-pk 92 -> 26 -> 14 mV   |   rms 12.27 -> 4.42 -> 2.19 mV   |   total 5.6x
+  I MON:  pk-pk 40 -> 24 -> 16 mV   |   rms 6.26 -> 4.35 -> 4.48 mV   |   total 1.4x
+
+  ⚠ LSB is 2.0 mV in both 12-28 files. LD10CHA 2's SET MON is 1.1 LSB rms over only
+    8 distinct levels, so its true noise is bounded by the measurement, not measured.
+    Read it as '≤ 2 mV'. To do better, drop the V/div and re-capture.
+
+------------------------------------------------------------------------------------
+3.  ADAPTER vs CLEAN 5 V   (both with the revised ground)
+------------------------------------------------------------------------------------
+  SET MON   pk-pk  26.0 ->  14.0 mV (1.86x)   rms  4.42 ->  2.19 mV (2.01x)
+  I MON     pk-pk  24.0 ->  16.0 mV (1.50x)   rms  4.35 ->  4.48 mV (0.97x)
+
+  SET MON improves ~2x. I MON's rms does NOT improve at all (4.35 -> 4.48 mV), even
+  though its pk-pk does. The reason is in section 4: I MON's noise is dominated by a
+  narrow line that the 5 V supply has nothing to do with.
+
+------------------------------------------------------------------------------------
+4.  WHAT DOMINATES NOW:  the strongest line in each spectrum
+------------------------------------------------------------------------------------
+  trace                                        peak   amplitude  vs floor
+  12-23 before  SET MON                     966.7 kHz      1.34 mV      5.0x
+  12-23 before  I MON                       166.7 kHz      3.50 mV     24.6x
+  adapter 5 V  SET MON                        8.3 kHz      0.54 mV      5.3x
+  adapter 5 V  I MON                        100.0 kHz      1.77 mV     15.1x
+  clean 5 V  SET MON                          4.2 kHz      0.36 mV      6.7x
+  clean 5 V  I MON                          154.2 kHz      3.19 mV     46.1x
+
+  I MON on both units carries a strong narrow line — 100 kHz on the adapter unit,
+  ~156 kHz on the clean-5V unit, 46x above its own floor. SET MON carries nothing
+  comparable. Two different frequencies on two units means this is NOT a shared
+  clock like the old 58 kHz was; it tracks the unit or its coil. Note 2026-12-23's
+  I MON already showed 166.7 kHz at 3.50 mV, so this feature predates both fixes.
+
+  ⚠ Could be an alias. These records are decimated to 5 MS/s from 250-500 MS/s, so
+    a line at 156 kHz may be a fold-down of something above 2.5 MHz. Confirm with a
+    deep-memory capture before chasing it.

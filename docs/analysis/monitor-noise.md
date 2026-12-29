@@ -3,6 +3,37 @@
 Measured 2026-12-23. Data, script and figures:
 [measurements/2026-12-23-driver-noise/](../../measurements/2026-12-23-driver-noise/).
 
+> ## ✅ RESOLVED 2026-12-28 — it was a ground loop
+>
+> Bonding protective earth to **J1:4 only** (the GND next to V+, the sole pin the datasheet
+> allows to carry current) **removes the 58 kHz entirely**. At the same 20 µs/div timebase
+> that found it, the amplitude at 57.5 kHz drops from **4.2× the broadband floor to
+> 0.6–1.0×** — no line left — and SET MON falls from **92 mV to 14 mV pk-pk**.
+>
+> **It was the grounding, not the supply.** The 58 kHz is already gone on the unit that
+> still has the switching wall adapter fitted, which rules out the converter-hunt that
+> section 5 below sets up.
+>
+> What is left is a **different, faster line on I MON only** (~100 kHz on one unit, ~156 kHz
+> on the other, 46× above its floor) that **predates both fixes** — 2026-12-23's I MON
+> already showed it at 166.7 kHz, buried under the 58 kHz. It is at a different frequency on
+> each unit, so it is not a shared external clock, and a clean 5 V supply does not touch it.
+>
+> Full write-up and caveats (2.0 mV quantisation, possible aliasing, scope confound):
+> **[measurements/2026-12-28-grounding-fix/](../../measurements/2026-12-28-grounding-fix/)**.
+>
+> **Confirmed on all four coils, 2026-12-28.** The final characterisation drove 3D MOT top,
+> 3D MOT bottom, the along-cell shim and the small bias coil simultaneously on four drivers
+> and two scopes. Every one of the eight traces reads **0.3–1.1× the floor at 57.5 kHz**.
+> The line is gone across the whole system, not just on the one unit that was fixed first.
+> See **[measurements/2026-12-28-final-characterization/](../../measurements/2026-12-28-final-characterization/)**,
+> which also finds the one thing that *is* still wrong: a **346 kHz limit cycle on
+> LD5CHA 2**, confined to that single driver, with the opposite SET/I signature to the
+> ground loop described here (I MON 9× larger than SET MON, not the reverse).
+>
+> *The analysis below is kept as written on 2026-12-23. Its reasoning about where the loop
+> was turned out to be right; its ranking of candidate sources did not.*
+
 ---
 
 ## The finding in one paragraph
@@ -202,6 +233,17 @@ a ground loop in the probe.
 | 5 | **Replace the offending converter** with a linear supply once D3 names it | the source itself |
 | 6 | **Common-mode choke** on the supply leads into the driver | conducted noise |
 | 7 | **Ferrite + 100 nF at MOD INPUT** — only if D2 shows the command path is carrying it | conducted noise on the command |
+
+> **Tried on 2026-12-28, and it is the single biggest win so far.** Earth bonded to
+> **J1:4 only**, with an unchanged unit as the control: **I MON 5.5× quieter**
+> (76.2 → 13.9 mV rms), 2.6× overall, and the SET MON ↔ I MON zero-lag correlation falls
+> from +0.24 to +0.02 — the shared-ground term is gone. Adding a **clean 5 V supply** on top
+> (fix 5 above) bought a further **1.44×**, reaching **7.0× on I MON** and 3.8× overall
+> against the control. What remains is **larger on SET MON than on I MON** (2.1×), which
+> points at the command path rather than the return path — i.e. fix 3 is the next one to
+> try. Caveat: the control sat on a different scope, so the 1 → 2 step is confounded until
+> the scopes are swapped. Full write-up:
+> [measurements/2026-12-28-grounding-fix/](../../measurements/2026-12-28-grounding-fix/).
 
 **Never put a capacitor across the coil.** It forms an LC tank with the winding, presents a
 high impedance to the current source at resonance, and can push the loop into oscillation.

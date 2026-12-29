@@ -1,0 +1,233 @@
+============================================================================================
+     2026-12-28  FINAL CHARACTERISATION  —  four coils, four drivers, 5 MS/s, 239.8 µs      
+============================================================================================
+
+  coil               driver      state             scope       SET/I     gain    setpoint
+  3D MOT bottom      LD5CHA 1    MOSFET replaced   10.0.0.23   CH1/CH2  2 A/V      627 mA
+  3D MOT top         LD10CHA 2   unmodified        10.0.0.23   CH3/CH4  4 A/V     1220 mA
+  Along cell shim    LD10CHA 1   unmodified        10.0.0.21   CH1/CH2  4 A/V     1195 mA
+  Small bias coil    LD5CHA 2    MOSFET replaced   10.0.0.21   CH3/CH4  2 A/V      598 mA
+
+--------------------------------------------------------------------------------------------
+1.  ERROR AMPLITUDE   —   residual about the DC hold, and what it is in current
+--------------------------------------------------------------------------------------------
+  coil / monitor                  pk-pk      rms   → current   of set  rms/LSB  levels
+  3D MOT bottom  SET MON         28.0 mV   5.99 mV    11.99 mA    1.91%     1.50       8  ← resolution-limited
+  3D MOT bottom  I MON           20.0 mV   4.58 mV     9.16 mA    1.46%     1.14       6  ← resolution-limited
+  3D MOT top  SET MON            20.0 mV   4.10 mV    16.41 mA    1.35%     1.03       5  ← resolution-limited
+  3D MOT top  I MON              20.0 mV   4.46 mV    17.85 mA    1.46%     1.12       6  ← resolution-limited
+  Along cell shim  SET MON       32.0 mV   5.54 mV    22.18 mA    1.86%     1.39       9  ← resolution-limited
+  Along cell shim  I MON         24.0 mV   5.21 mV    20.85 mA    1.75%     1.30       7  ← resolution-limited
+  Small bias coil  SET MON       80.0 mV  11.71 mV    23.43 mA    3.92%     2.93      21
+  Small bias coil  I MON        104.0 mV  33.80 mV    67.61 mA   11.31%     8.45      27
+
+  LSB = 4.0 mV on both scopes (100 mV/div). Quantisation noise alone is 1.15 mV rms.
+  Every trace except the small bias coil's is within a factor 1.0-1.5 of one LSB, i.e.
+  its true residual is AT OR BELOW what the scope can express. Those rows are upper
+  bounds, not measurements. One coil is different by an order of magnitude.
+
+--------------------------------------------------------------------------------------------
+2.  DC SETPOINT ERROR   —   does I MON agree with SET MON?
+--------------------------------------------------------------------------------------------
+  coil                  SET MON      I MON      error      rel  monitor spec ±0.64 % FS
+  3D MOT bottom           613 mA      627 mA    +13.6 mA   +2.22%          ±32 mA — within
+  3D MOT top             1216 mA     1220 mA     +4.5 mA   +0.37%          ±64 mA — within
+  Along cell shim        1214 mA     1195 mA    -19.2 mA   -1.58%          ±64 mA — within
+  Small bias coil         601 mA      598 mA     -3.4 mA   -0.57%          ±32 mA — within
+
+  All four are inside the datasheet's ±0.64 % of full scale monitor tolerance, so none
+  of this is demonstrably a regulation error — it is indistinguishable from monitor
+  offset. Note the tolerance is on FULL SCALE, so it is ±64 mA on an LD10CHA even when
+  you are only running 1.2 A. To do better than ~5 % at this setpoint you need a
+  calibrated external sense, not I MON.
+
+--------------------------------------------------------------------------------------------
+3.  IS THE 58 kHz BACK?   amplitude at 57.5 kHz ÷ each trace's own broadband floor
+--------------------------------------------------------------------------------------------
+  coil / monitor                 A@57.5kHz      floor    ratio   verdict
+  3D MOT bottom  SET MON           0.181 mV   0.2664 mV     0.7x   at the floor — gone
+  3D MOT bottom  I MON             0.107 mV   0.1696 mV     0.6x   at the floor — gone
+  3D MOT top  SET MON              0.046 mV   0.1519 mV     0.3x   at the floor — gone
+  3D MOT top  I MON                0.078 mV   0.1624 mV     0.5x   at the floor — gone
+  Along cell shim  SET MON         0.065 mV   0.2725 mV     0.2x   at the floor — gone
+  Along cell shim  I MON           0.122 mV   0.2389 mV     0.5x   at the floor — gone
+  Small bias coil  SET MON         0.263 mV   0.5005 mV     0.5x   at the floor — gone
+  Small bias coil  I MON           0.148 mV   0.1371 mV     1.1x   at the floor — gone
+
+  On 2026-12-23 this line stood 4.2x above the floor and every trace locked to it
+  within 0.9 %. All eight traces here are 0.3-1.1x. **The 58 kHz ground loop is gone
+  on all four coils and all four drivers, and it has stayed gone.**
+
+--------------------------------------------------------------------------------------------
+4.  ERROR FREQUENCY   —   the strongest lines in each spectrum
+--------------------------------------------------------------------------------------------
+  coil / monitor               power in lines   three strongest
+  3D MOT bottom  SET MON                0.0 %   2400.0 kHz 1.30 mV (5x), 1629.2 kHz 1.22 mV (5x), 2208.3 kHz 1.08 mV (4x)
+  3D MOT bottom  I MON                 41.8 %   166.7 kHz 3.60 mV (21x), 170.8 kHz 2.06 mV (12x), 154.2 kHz 1.90 mV (11x)
+  3D MOT top  SET MON                   0.0 %   2070.8 kHz 0.66 mV (4x), 1954.2 kHz 0.62 mV (4x), 2066.7 kHz 0.57 mV (4x)
+  3D MOT top  I MON                    41.3 %   154.2 kHz 3.00 mV (18x), 158.3 kHz 2.36 mV (15x), 312.5 kHz 1.64 mV (10x)
+  Along cell shim  SET MON              0.0 %   1970.8 kHz 1.40 mV (5x), 2062.5 kHz 1.12 mV (4x), 1387.5 kHz 1.06 mV (4x)
+  Along cell shim  I MON                4.4 %   100.0 kHz 1.77 mV (7x), 300.0 kHz 1.13 mV (5x), 200.0 kHz 1.01 mV (4x)
+  Small bias coil  SET MON              5.9 %   345.8 kHz 4.77 mV (10x), 350.0 kHz 2.85 mV (6x), 1387.5 kHz 2.50 mV (5x)
+  Small bias coil  I MON               99.3 %   345.8 kHz 44.10 mV (322x), 350.0 kHz 27.36 mV (200x), 341.7 kHz 17.45 mV (127x)
+
+  Three of the four coils are broadband-dominated: no line clears ~20x the floor and
+  60-100 % of the power is spread, consistent with quantisation plus front-end noise.
+  Their I MON lines (100.0, 154.2, 166.7 kHz) differ per unit, carry no SET MON twin,
+  and 2026-12-23 already showed 166.7 kHz — they predate every fix made this week.
+
+  The small bias coil is a different animal entirely. See section 5.
+
+--------------------------------------------------------------------------------------------
+5.  THE ONE REAL FAULT   —   LD5CHA 2 is oscillating at 346 kHz
+--------------------------------------------------------------------------------------------
+  I MON carries a 345.8 kHz line at 44.1 mV = 322x its own broadband floor,
+  and 99.3 % of ALL the noise power on that channel is in that one line and its harmonics.
+
+  Harmonic comb on I MON (a pure sinusoid would show only h1):
+      h1    345.8 kHz    44.102 mV    321.7x
+      h2    691.7 kHz     7.745 mV     56.5x
+      h3   1037.5 kHz     3.754 mV     27.4x
+      h4   1383.3 kHz     1.194 mV      8.7x
+      h5   1729.2 kHz     2.315 mV     16.9x
+      h6   2075.0 kHz     1.217 mV      8.9x
+      mirror 2500 − 346 = 2154 kHz  11.481 mV  84x   ← alias image of h1, not a real line
+
+  Why this is the driver and not the environment:
+    · amplitude at 345.8 kHz on the other seven traces:
+        3D MOT bottom  SET MON         0.334 mV =   1.3x floor
+        3D MOT bottom  I MON           0.125 mV =   0.7x floor
+        3D MOT top  SET MON            0.099 mV =   0.7x floor
+        3D MOT top  I MON              0.052 mV =   0.3x floor
+        Along cell shim  SET MON       0.336 mV =   1.2x floor
+        Along cell shim  I MON         0.148 mV =   0.6x floor
+        Small bias coil  SET MON       4.771 mV =   9.5x floor
+      Nothing else on either scope sees it. It is not the supply, not the mains, not
+      a shared clock, and not a scope artefact — it lives in one driver.
+    · I MON is 9x larger than SET MON at this frequency (44.1 vs 4.77 mV).
+      That is the opposite of the old ground-loop signature, where SET MON led. A
+      disturbance entering through the shared ground raises both monitors together;
+      one that lives in the current-regulation loop shows up on the sense path first.
+    · a clean harmonic comb means a periodic limit cycle, not broadband noise.
+    · both LD5CHAs have had their MOSFET replaced. The other one (3D MOT bottom) is
+      quiet, so the repair is not automatically fatal — but a swapped pass device is
+      the first thing to suspect when one channel alone starts ringing, because it
+      changes the loop gain and phase the compensation was designed around.
+
+--------------------------------------------------------------------------------------------
+6.  IS THE 346 kHz REAL COIL CURRENT?   the inductive ceiling says no
+--------------------------------------------------------------------------------------------
+  I MON reports an amplitude of 44.1 mV x 2 A/V = 88 mA peak at 346 kHz.
+
+  To push that much current at 346 kHz through an inductor you need V = I·ωL.
+  The largest voltage anywhere in the circuit is the 12 V rail, so the
+  ceiling on real winding-current ripple is V/(ωL):
+
+  coil inductance                      |Z| at 346 kHz   max ripple
+  0.38 mH  (smallest coil in the lab)           826 Ω      14.53 mA
+  3.8 mH   (rectangular MOT estimate)          8257 Ω       1.45 mA
+  5.8 mH   (oval coil estimate)              12603 Ω       0.95 mA
+
+  Even against the SMALLEST inductance in the lab the ceiling is 14.5 mA — still
+  6x below what I MON reports. For a real bias coil (mH-scale, and the page itself
+  notes this winding's inductance is high) the ceiling is about 1 mA.
+
+  So the 346 kHz is NOT ripple in the magnetic field. It is a loop oscillation seen by
+  the sense resistor — current circulating through the winding's own parasitic
+  capacitance and the driver's output network, which bypasses the inductance and
+  therefore produces almost no field. **Take ~1 mA, not 88 mA, into the physics below.**
+
+  It still matters: a 320x limit cycle is a driver that is not correctly compensated,
+  it dissipates real power in the pass device, and a loop sitting on the edge of
+  instability can move with temperature and setpoint. Fix it as a hardware fault.
+
+--------------------------------------------------------------------------------------------
+7.  IMPACT ON A CAESIUM QUBIT
+--------------------------------------------------------------------------------------------
+  Chain: δI → δB = (dB/dI)·δI → δν → accumulated phase.
+
+  For a COHERENT tone at frequency f with frequency-amplitude δν, the phase a qubit
+  accumulates over a free evolution of ANY duration T is bounded by
+
+        φ_max = 2·δν / f        radians
+
+  because the oscillation integrates to at most one half-period's worth of phase. The
+  bound does not grow with T — it is why fast noise is benign and slow noise is not.
+
+  Two transitions, two sensitivities:
+      clock  |3,0⟩→|4,0⟩   second-order Zeeman, 427.45 Hz/G²
+                           → dν/dB = 2·427.45·B = 854.9·B  Hz/G
+      sensitive (g_F=1/4)  first-order Zeeman, 349.9 kHz/G
+
+  ⚠ dB/dI has never been measured for ANY of these coils. The table below is
+    parametrised by it; scale linearly once you have the number.
+
+  Worst case in the data, after the inductive ceiling: δI ≈ 1 mA at 346 kHz
+  (and ≤ 14.5 mA even on the most pessimistic inductance assumption).
+
+  δI = 1 mA   (realistic ceiling)
+         dB/dI          δB             clock @1 G          sensitive g_F=1/4
+         10 G/A    10.00 mG      8.55 Hz → φ=4.94e-05 rad     3499.1 Hz → φ=2.02e-02 rad
+         50 G/A    50.00 mG     42.75 Hz → φ=2.47e-04 rad    17495.3 Hz → φ=1.01e-01 rad
+
+  δI = 14.5 mA (absolute worst case)
+         dB/dI          δB             clock @1 G          sensitive g_F=1/4
+         10 G/A   145.00 mG    123.96 Hz → φ=7.17e-04 rad    50736.4 Hz → φ=2.93e-01 rad
+         50 G/A   725.00 mG    619.80 Hz → φ=3.58e-03 rad   253681.9 Hz → φ=1.47e+00 rad
+
+  Read it transition by transition — the two answers are different:
+
+    CLOCK |3,0⟩→|4,0⟩ — safe with room to spare. φ ≤ 3.6e-3 rad even in the absolute
+      worst row, and 2.5e-4 rad at the realistic ceiling. The second-order Zeeman
+      coefficient is ~400x weaker than the first-order one, and at 346 kHz the phase
+      integral costs another 1e-5. Nothing here touches a clock qubit.
+
+    MAGNETICALLY SENSITIVE (g_F=1/4) — NOT negligible. φ = 0.02 rad at 10 G/A and
+      0.10 rad at 50 G/A on the realistic 1 mA ceiling, reaching ~1.5 rad if the
+      inductance is as low as 0.38 mH and the coil as stiff as 50 G/A. 0.1 rad is a
+      ~0.5 % contrast loss per free-evolution period; 1.5 rad would be fatal. This is
+      the one place the 346 kHz could actually reach the physics, and it is a direct
+      argument for running qubits on the clock pair — or fixing the oscillation.
+
+  The general shape still holds: the coil is a low-pass and the qubit phase integral
+  is a second one, so hundreds of kHz is a relatively safe place for noise to sit.
+  'Relatively' is doing real work in that sentence for first-order-sensitive states.
+
+--------------------------------------------------------------------------------------------
+8.  ⚠ THE BAND THAT ACTUALLY MATTERS IS THE ONE THIS RECORD CANNOT SEE
+--------------------------------------------------------------------------------------------
+  The record is 239.8 µs long. Its lowest resolvable frequency is 1/T = 4.17 kHz.
+  Everything below that — mains and its harmonics, thermal drift, 1/f, the setpoint
+  wandering between shots — is invisible here. And φ_max = 2δν/f means that is
+  precisely where a given δI does the most damage.
+
+  Turn the bound around: what δI is allowed for φ < 0.01 rad, at 50 G/A?
+       frequency    allowed δν    allowed δB     allowed δI  transition
+            60 Hz       0.30 Hz      0.351 mG        7.02 µA  clock @ 1 G
+            60 Hz       0.30 Hz   0.000857 mG      0.0171 µA  sensitive
+          1000 Hz       5.00 Hz       5.85 mG         117 µA  clock @ 1 G
+          1000 Hz       5.00 Hz     0.0143 mG       0.286 µA  sensitive
+        345833 Hz    1729.17 Hz   2.02e+03 mG    4.05e+04 µA  clock @ 1 G
+        345833 Hz    1729.17 Hz       4.94 mG        98.8 µA  sensitive
+
+  At mains frequency the clock transition needs δI below ~7 µA and a magnetically
+  sensitive one below ~20 nA. The present measurement has an LSB of 8-16 mA. It is
+  three to six orders of magnitude away from being able to answer the question.
+
+  This is not a criticism of the capture — it was taken to hunt a 58 kHz line and it
+  settled that. It does mean the qubit-relevant measurement has not been made yet.
+
+============================================================================================
+VERDICT
+============================================================================================
+  ✅  58 kHz ground loop: gone on all four coils, all four drivers. Closed.
+  ✅  3D MOT top, 3D MOT bottom, along-cell shim: at the scope's resolution floor.
+      Nothing further can be said about them without a finer capture, and nothing
+      in this data suggests anything is wrong with them.
+  ✅  DC setpoint: all four inside the ±0.64 % FS monitor tolerance.
+  🔴  LD5CHA 2 (small bias coil): a 346 kHz limit cycle, 320x the floor, 99 % of the
+      channel's noise power, confined to that one driver. A hardware fault to fix.
+      By the inductive ceiling it is ≲1 mA of real current: harmless to a CLOCK qubit
+      (φ~2e-4 rad), but 0.02-0.1 rad on a first-order-sensitive transition.
+  ⚠️  The qubit-relevant band (DC to a few kHz) has never been measured on any coil.
+      At mains the clock pair needs δI ≲ 7 µA. The scope's LSB here is 8-16 mA.

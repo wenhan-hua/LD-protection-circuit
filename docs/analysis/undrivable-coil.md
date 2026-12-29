@@ -1,5 +1,31 @@
 # The coil the driver cannot control
 
+> ## ✅ RESOLVED 2026-12-28 — it was the winding, not the inductance
+>
+> The cause was **scratched enamel on the magnet wire**, shorting turns. Re-wrapping the
+> wire with 3M tape restored control. On 2026-12-28 the coil ran normally at 598 mA
+> alongside the other three — see
+> [measurements/2026-12-28-final-characterization/](../../measurements/2026-12-28-final-characterization/).
+>
+> **The analysis below was right about where to look.** It argued that inductance cannot
+> stop a current source holding a steady current, that swapping drivers ruling the driver
+> out put the cause in the load or the wiring, and that the fix was a continuity check
+> rather than a rewind. That is what it turned out to be. **Where it was wrong was the
+> ranking.** "Shorted turns in the winding" is on the candidate list below, marked only
+> 🟡 *possible*, while a path from the far end of the winding to ground — a short to earthed
+> metal or a shared return bus — was promoted to leading on the strength of the supply
+> dropping into CC. A turn-to-turn short puts the supply into CC just as well, and it is
+> internal to the load, which is why swapping drivers changed nothing. **CC mode said
+> "low-resistance path", and the list read that as "to ground" when it only meant "across
+> part of the winding".** Next time, check continuity turn-to-turn before reasoning about
+> the return path at all — it is the cheaper measurement and it discriminates.
+>
+> ⚠️ Note the driver now on this coil, **LD5CHA 2**, has a separate and still-open fault:
+> a 346 kHz loop oscillation at 320× its noise floor. That is a driver problem, not a coil
+> problem, and it appeared only after the winding was repaired and the coil could be driven
+> at all.
+
+
 Observed 2026-12-23 on the **small bias coil** (identified on the bench as the
 rectangular-geometry winding). Connect it and the LD10CHA has no authority over the
 current — the output does not follow the command. **Swapping to a different LD10CHA does

@@ -168,8 +168,9 @@ The bench note records *"using bench power supply for control power for bottom c
 - Supply B → `J5:1` (+5 V), returning through `J5:2`
 - and **J1:4 and J5:2 are the same node inside the board**
 
-The two supply returns are therefore shorted together *on the PCB*. If both supplies are
-earth-referenced — which bench supplies normally are — the loop closes:
+The two supply returns are therefore shorted together *on the PCB* — **confirmed by
+continuity check 1 on 2026-12-28**. If both supplies are also earth-referenced — which bench
+supplies normally are, but a 2-prong wall adapter is **not** — the loop closes:
 
 > earth → supply A return → J1:4 → **internal ground node** → J5:2 → supply B return → earth
 
@@ -181,6 +182,25 @@ This predicts everything observed: one event, zero lag, all four monitor pins, *
 drivers** (they share the supplies), present only when the system is powered and conducting,
 and invisible when probing the expt-ctrl box directly, where probe ground and source ground
 sit together.
+
+> **Status 2026-12-28.** The structural premise is now measured, not assumed: J1:4 and J5:2
+> *are* one node. Whether the loop actually closes depends on check 5, which is unresolved.
+> Independently, **the fix behaves as this section predicts**: LD10CHA 2 was rewired so earth
+> touches circuit ground only at J1:4, and against an unchanged LD10CHA 1 it came out
+> **5.5× quieter on I MON** with the SET↔I MON zero-lag correlation collapsing from +0.24 to
+> +0.02 — i.e. the shared-ground term is gone. That comparison has a scope confound that has
+> not been closed yet. See
+> [measurements/2026-12-28-grounding-fix/](../../measurements/2026-12-28-grounding-fix/).
+
+> **A second mechanism, if the 5 V really is a wall adapter.** A 2-prong adapter is a
+> *floating switch-mode converter*, and small flybacks run at 50–150 kHz — 58 kHz sits in
+> that band. Two ways it couples without needing any earth loop: its 250 mA return crosses
+> the internal ground node by design (J5:1 in, J5:2 out), and its transformer interwinding
+> capacitance swings the whole board's ground against earth at the switching rate, which a
+> single-ended scope reads directly as monitor noise. **Test: scope the adapter output
+> AC-coupled at 20 mV/div, loaded.** If 58 kHz is there, replace it with a linear 5 V — or
+> derive 5 V from the 12 V rail locally, which removes the second supply, the second earth
+> path and the converter in one move.
 
 ### The sanity check that closes it
 
@@ -213,19 +233,37 @@ shielded cable.
 
 ---
 
-## The measurement — 20 minutes, and it replaces all of this guesswork
+## The measurement — done 2026-12-27/28
 
 Board unpowered, everything disconnected. DMM on continuity / low ohms.
 
-| # | Check | Expect |
-|---|---|---|
-| 1 | J1:4 ↔ J5:2 | **short** (datasheet says internally connected) |
-| 2 | J1:4 ↔ J2:2, J2:6, J3:4 | short, but **record the milliohms** — this is the shared impedance |
-| 3 | J3:4 ↔ chassis / heatsink | expect open (the case is isolated) |
-| 4 | Driver A J1:4 ↔ driver B J1:4, all cables unplugged | **must be open.** If not, the two drivers share a return |
-| 5 | Each supply's return ↔ earth, at the supply | tells you which loops can close |
-| 6 | Scope probe ground ↔ earth | it is earthed — this is the third loop |
+| # | Check | Expect | **Result** |
+|---|---|---|---|
+| 1 | J1:4 ↔ J5:2 | **short** (datasheet says internally connected) | ✅ **short** — see the screw-terminal note below |
+| 2 | J1:4 ↔ J2:2, J2:6, J3:4 | short, but **record the milliohms** | ✅ **0 Ω** on all three (milliohms not recorded) |
+| 3 | J3:4 ↔ chassis / heatsink | expect open (the case is isolated) | ✅ **open** |
+| 4 | Driver A J1:4 ↔ driver B J1:4, all cables unplugged | **must be open.** If not, the two drivers share a return | ⬜ not yet done |
+| 5 | Each supply's return ↔ earth, at the supply | tells you which loops can close | ⚠️ **ambiguous — see below** |
+| 6 | Scope probe ground ↔ earth | it is earthed — this is the third loop | ⬜ not yet done |
 
-Checks 1, 2 and 4 are the ones that matter. Check 4 in particular also bears on the
-undrivable bias coil — see [analysis/undrivable-coil.md](../analysis/undrivable-coil.md),
-candidate 5.
+**Checks 1–3 confirm the structure this page predicted.** The five GND pins are one node;
+the case is isolated from it. Nothing is damaged and nothing is wired unexpectedly.
+
+> ⚠️ **Screw terminals read false-open.** Check 1 first came back **inf**, which would have
+> meant a broken board. It was a probe-contact artefact: the clamp plate in these blocks is
+> recessed, so a probe tip pushed into the throat may touch nothing. **Clamp a wire into the
+> terminal and measure wire-to-wire.** Note the asymmetry — a loose screw can only
+> manufacture a false *open*, never a false *short*, so the 0 Ω readings in check 2 were
+> always trustworthy and did not need repeating.
+
+**Check 5 is not settled.** A reading of 0 Ω from a supply's negative to earth means nothing
+if the supplies are still connected to the board — the board's own J1:4↔J5:2 copper will
+short them together and give 0 Ω regardless. **Check 5 must be done with the supplies
+disconnected from the board.** There is also an open question about what the 5 V actually
+is: the 2026-12-23 bench note says *"using bench power supply for control power"*, but a
+later report says an ordinary 2-prong 5 V wall adapter. **These imply opposite conclusions**
+— a bench supply is earth-referenced and closes the loop below, a 2-prong adapter has no
+earth pin at all and cannot. Settle which it is before acting.
+
+Check 4 is still worth doing, and bears on the undrivable bias coil — see
+[analysis/undrivable-coil.md](../analysis/undrivable-coil.md), candidate 5.
